@@ -9,7 +9,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace Group03.MusicPlayerApp
+namespace Group03.MusicPlayerApp.Views
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml
