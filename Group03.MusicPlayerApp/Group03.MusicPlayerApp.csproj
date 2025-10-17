@@ -13,28 +13,31 @@
     <Folder Include="Models\" />
     <Folder Include="Assets\" />
     <Folder Include="Helpers\" />
+    <Folder Include="Data\" />
     <Folder Include="Services\" />
     <Folder Include="ViewModels\" />
+	<Folder Include="Converters\" />
+	<Folder Include="Views\" />
   </ItemGroup>
 
   <!-- NuGet package references -->
   <ItemGroup>
     <!-- Entity Framework Core core package -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.10" />
     <!-- EF Core SQL Server provider -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.10" />
     <!-- EF Core Tools for migrations (design-time) -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.0">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.10">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <!-- Optional: Design package for scaffolding -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     
     <!-- Dependency Injection for WPF app wiring -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.10" />
 
     <!-- Audio playback library -->
     <PackageReference Include="NAudio" Version="2.2.1" />
