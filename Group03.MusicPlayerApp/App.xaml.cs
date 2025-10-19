@@ -1,6 +1,7 @@
 ﻿// Trong file: App.xaml.cs
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Group03.MusicPlayerApp.Data;
 using Group03.MusicPlayerApp.Services.Contracts;
 using Group03.MusicPlayerApp.Services.Implementations;
@@ -11,8 +12,13 @@ namespace Group03.MusicPlayerApp
 {
     public partial class App : Application
     {
-        private ServiceProvider _serviceProvider;
 
+    private ServiceProvider? _serviceProvider;
+        
+        /// <summary>
+        /// Được gọi khi ứng dụng khởi động.
+        /// Cấu hình DI container và hiển thị MainWindow.
+        /// </summary>>>>>>>> Stashed changes
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -38,6 +44,16 @@ namespace Group03.MusicPlayerApp
 
             _serviceProvider = services.BuildServiceProvider();
 
+            
+            // ==================== APPLY EF CORE MIGRATIONS ====================
+            // Tự động tạo/cập nhật database schema khi app khởi động
+            using (var scope = _serviceProvider.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<MusicPlayerDbContext>();
+                db.Database.Migrate();
+            }
+
+            // ==================== SHOW MAIN WINDOW ====================
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
         }

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Group03.MusicPlayerApp.Data.Entities;
 
@@ -51,9 +52,14 @@ namespace Group03.MusicPlayerApp.Data
         {
             if (!optionsBuilder.IsConfigured)
             {
-                // Sử dụng SQL Server LocalDB khi dev (không cần cài SQL Server full)
-                // Có thể đưa chuỗi kết nối vào appsettings sau này nếu cần.
-                var connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True";
+                // Ưu tiên lấy connection string từ biến môi trường để linh hoạt theo môi trường máy dev/QA/Prod
+                // Tên biến: MUSICPLAYERAPP_CONNECTION_STRING
+                // Nếu không có, fallback về LocalDB (dev-friendly, không cần cài SQL Server full)
+                var envCs = Environment.GetEnvironmentVariable("MUSICPLAYERAPP_CONNECTION_STRING");
+                var connectionString = string.IsNullOrWhiteSpace(envCs)
+                    ? "Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True"
+                    : envCs;
+
                 optionsBuilder.UseSqlServer(connectionString);
             }
         }

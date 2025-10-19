@@ -40,7 +40,7 @@ Group03.MusicPlayerApp/
 │   │   ├── PlayHistoryEntity.cs        # Entity cho bảng PlayHistory
 │   │   └── PlaylistEntity.cs           # Entity cho bảng Playlists
 │   │
-│   ├── MusicPlayerDbContext.cs     # EF Core DbContext (SQLite)
+│   ├── MusicPlayerDbContext.cs     # EF Core DbContext (SQL Server)
 │   └── 📂 Migrations/              # EF migrations (tự động tạo)
 │
 ├── 📂 Helpers/                     # Utilities & Helpers
@@ -76,7 +76,7 @@ Services (Business Logic)
     ↕ LINQ queries
 DbContext (EF Core)
     ↕ SQL
-SQLite Database (musicplayer.db)
+SQL Server Database (LocalDB: MusicPlayerDb)
 ```
 
 ---
@@ -90,9 +90,9 @@ Install-Package NAudio
 # Metadata extraction
 Install-Package TagLibSharp
 
-# Database (EF Core + SQLite)
+# Database (EF Core + SQL Server)
 Install-Package Microsoft.EntityFrameworkCore
-Install-Package Microsoft.EntityFrameworkCore.Sqlite
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
 Install-Package Microsoft.EntityFrameworkCore.Tools
 
 # Dependency Injection
@@ -118,6 +118,28 @@ dotnet restore
 # Mở Package Manager Console trong Visual Studio
 Add-Migration InitialCreate
 Update-Database
+```
+
+Mặc định app dùng SQL Server LocalDB với connection string:
+
+```
+Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+Nếu dùng SQL Server Express/Standard:
+
+```
+Server=.\\SQLEXPRESS;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+Hoặc cấu hình bằng biến môi trường (khuyến nghị khi làm việc nhóm/đổi môi trường):
+
+```powershell
+# PowerShell - áp dụng trong phiên làm việc hiện tại
+$env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=yourServer;Database=MusicPlayerDb;User Id=sa;Password=yourStrong(!)Password;TrustServerCertificate=True"
+
+# Xoá để quay về LocalDB mặc định
+Remove-Item Env:\MUSICPLAYERAPP_CONNECTION_STRING
 ```
 
 ### 3. Chạy ứng dụng
@@ -181,6 +203,9 @@ Install-Package NAudio
 Add-Migration InitialCreate
 Update-Database
 ```
+
+### Lỗi: "A network-related or instance-specific error"
+→ Cài SQL Server Express hoặc bật LocalDB (Visual Studio đã kèm). Kiểm tra connection string đúng instance.
 
 ### Lỗi: "Service not registered in DI"
 → Kiểm tra `App.xaml.cs`, đảm bảo service đã được `AddSingleton` hoặc `AddTransient`

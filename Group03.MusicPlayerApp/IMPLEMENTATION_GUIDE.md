@@ -326,7 +326,13 @@ public class MusicPlayerDbContext : DbContext
     
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        optionsBuilder.UseSqlite("Data Source=musicplayer.db");
+    // Ưu tiên dùng biến môi trường MUSICPLAYERAPP_CONNECTION_STRING nếu có, fallback LocalDB
+    // Ví dụ đặt biến (PowerShell):
+    //   $env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=.\\SQLEXPRESS;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True"
+    //   # hoặc dùng SQL Auth
+    //   $env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=yourServer;Database=MusicPlayerDb;User Id=sa;Password=yourPwd;TrustServerCertificate=True"
+    // Xoá biến để dùng LocalDB: Remove-Item Env:\MUSICPLAYERAPP_CONNECTION_STRING
+    optionsBuilder.UseSqlServer(connectionString);
     }
 }
 ```
