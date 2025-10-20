@@ -89,7 +89,7 @@ docs/                    ← 3 docs cho team
 
 4. **MusicPlayerDbContext.cs**
    - ✅ 3 DbSets
-   - ✅ OnConfiguring với SQLite
+   - ✅ OnConfiguring với SQL Server (LocalDB mặc định)
    - ✅ OnModelCreating với indexes, constraints
    - ✅ Comment hướng dẫn chạy migration
 
@@ -218,3 +218,4 @@ Mở file này để bắt đầu:
 3. File trong folder tương ứng với vai trò (có TODO comment)
 
 **Lưu ý:** Tất cả file đã có namespace `Group03.MusicPlayerApp.*` đúng chuẩn, không cần sửa!
++

@@ -6,7 +6,7 @@ namespace Group03.MusicPlayerApp.Data.Entities
 {
     /// <summary>
     /// Entity cho lịch sử phát nhạc trong database.
-    /// Map với bảng "PlayHistory" trong SQLite.
+    /// Map với bảng "PlayHistory" trong SQL Server.
     /// Owner: Thành viên 6 (Data & Intelligence Engineer)
     /// 
     /// Mục đích: Theo dõi các bài hát đã được phát để thống kê.
@@ -30,8 +30,8 @@ namespace Group03.MusicPlayerApp.Data.Entities
         /// <summary>
         /// Navigation property (optional, để EF Core tự động join).
         /// </summary>
-        [ForeignKey(nameof(SongId))]
-        public SongEntity Song { get; set; }
+    [ForeignKey(nameof(SongId))]
+    public SongEntity? Song { get; set; }
         
         /// <summary>
         /// Thời điểm bài hát được phát.
