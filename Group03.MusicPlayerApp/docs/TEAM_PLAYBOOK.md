@@ -60,7 +60,7 @@ Mục tiêu: Mỗi thành viên biết rõ mình làm gì, giao tiếp/nhận g�
   - Hiệu ứng cột chạy; nếu có FFT: phản ứng theo nhạc
 
 ### 6) Data & Intelligence Engineer (TV6)
-- Sở hữu: EF Core (Sqlite), Entities, Migrations, AnalyticsService
+- Sở hữu: EF Core (SQL Server), Entities, Migrations, AnalyticsService
 - Giao tiếp:
   - Nhận mapping yêu cầu từ TV1
 - Deliverables:

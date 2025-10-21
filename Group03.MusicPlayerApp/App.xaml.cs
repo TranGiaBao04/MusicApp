@@ -54,6 +54,7 @@ namespace Group03.MusicPlayerApp
             // ==================== VIEWMODELS ====================
             // services.AddTransient<PlayerViewModel>();
             services.AddTransient<LibraryViewModel>();
+            services.AddTransient<PlaylistViewModel>();  // ← Thêm PlaylistViewModel
             // services.AddTransient<VisualizerViewModel>();
 
             // MainWindow (Singleton)
