@@ -326,7 +326,13 @@ public class MusicPlayerDbContext : DbContext
     
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        optionsBuilder.UseSqlite("Data Source=musicplayer.db");
+    // Ưu tiên dùng biến môi trường MUSICPLAYERAPP_CONNECTION_STRING nếu có, fallback LocalDB
+    // Ví dụ đặt biến (PowerShell):
+    //   $env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=.\\SQLEXPRESS;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True"
+    //   # hoặc dùng SQL Auth
+    //   $env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=yourServer;Database=MusicPlayerDb;User Id=sa;Password=yourPwd;TrustServerCertificate=True"
+    // Xoá biến để dùng LocalDB: Remove-Item Env:\MUSICPLAYERAPP_CONNECTION_STRING
+    optionsBuilder.UseSqlServer(connectionString);
     }
 }
 ```
@@ -639,7 +645,8 @@ public class ViewModelBase : INotifyPropertyChanged
 <PackageReference Include="NAudio" Version="2.2.1" />
 <PackageReference Include="TagLibSharp" Version="2.3.0" />
 <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
-<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.0" />
+<!-- Using SQL Server provider in this project -->
+<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.10" />
 <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
 ```
 
@@ -703,7 +710,7 @@ Import file nhạc | ĐÃ CÓ | `LibraryService.ImportSongsFromFolderAsync` + Ta
 Mô tả thông tin nhạc | ĐÃ CÓ | Lấy metadata (Title/Artist/Album/Duration/Cover) bằng TagLib#.
 Chế độ chơi (tuần tự, shuffle, repeat) | ĐÃ CÓ | `IPlaybackLogicService` với `RepeatMode`, `Shuffle()`.
 Visualizer (không bắt buộc) | ĐÃ CÓ | `VisualizerView` + FFT từ NAudio.
-Lưu lịch sử/Thống kê (không bắt buộc) | ĐÃ CÓ | `AnalyticsService` + EF Core Sqlite.
+Lưu lịch sử/Thống kê (không bắt buộc) | ĐÃ CÓ | `AnalyticsService` + EF Core SQL Server.
 
 Kết luận: Plan hiện tại đáp ứng đúng scope đề tài “app nghe nhạc + playlist + import + metadata + chế độ phát”. Đủ để demo đạt yêu cầu, còn video là tùy chọn.
 
@@ -722,7 +729,7 @@ Kết luận: Plan hiện tại đáp ứng đúng scope đề tài “app nghe 
 5) Tạo playlist mới, Add/Remove bài, phát từ playlist  
 6) Tìm kiếm theo từ khóa (Title/Artist)  
 7) Visualizer hiển thị (mock hoặc thật từ FFT)  
-8) Đóng/mở app → dữ liệu thư viện/playlist vẫn còn (Sqlite)  
+8) Đóng/mở app → dữ liệu thư viện/playlist vẫn còn (SQL Server LocalDB mặc định)  
 
 Bonus (nếu có): Hiển thị ảnh bìa; Thống kê Top Played; Dark/Light theme.
 
@@ -755,7 +762,7 @@ Rủi ro chính và cách xử lý:
 - Build và chạy trên máy demo không lỗi.  
 - Import → Phát → Điều khiển → Playlist → Tìm kiếm hoạt động mượt.  
 - UI thống nhất theme, icon rõ ràng, layout không vỡ ở 1366×768.  
-- Dữ liệu lưu được (Sqlite) và mở lại vẫn còn.  
+- Dữ liệu lưu được (SQL Server/LocalDB) và mở lại vẫn còn.  
 
 ---
 
@@ -814,7 +821,7 @@ Tổng quan: Khá cân bằng. Một số tinh chỉnh để công bằng/đỡ 
     - Đăng ký interfaces → implementations theo scope hợp lý: `AddSingleton` cho services stateless/long-lived (player, logic), `AddDbContext` cho EF.
 
 4) EF Core:
-    - Dùng Sqlite file `musicplayer.db`; chạy migration sớm để ổn định schema.  
+    - Dùng SQL Server (mặc định LocalDB); chạy migration sớm để ổn định schema.  
     - Lưu ý `DurationTicks` ↔ `TimeSpan` khi map.
 
 5) UI/Binding:

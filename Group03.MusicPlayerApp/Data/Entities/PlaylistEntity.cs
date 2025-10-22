@@ -7,7 +7,7 @@ namespace Group03.MusicPlayerApp.Data.Entities
 {
     /// <summary>
     /// Entity cho playlist trong database.
-    /// Map với bảng "Playlists" trong SQLite.
+    /// Map với bảng "Playlists" trong SQL Server.
     /// Owner: Thành viên 6 (Data & Intelligence Engineer)
     /// 
     /// NOTE: Many-to-many relationship giữa Playlist và Song
@@ -26,15 +26,15 @@ namespace Group03.MusicPlayerApp.Data.Entities
         /// <summary>
         /// Tên playlist.
         /// </summary>
-        [Required]
-        [MaxLength(200)]
-        public string Name { get; set; }
+    [Required]
+    [MaxLength(200)]
+    public string Name { get; set; } = string.Empty;
         
         /// <summary>
         /// Mô tả playlist (optional).
         /// </summary>
-        [MaxLength(1000)]
-        public string Description { get; set; }
+    [MaxLength(1000)]
+    public string? Description { get; set; }
         
         /// <summary>
         /// Ngày tạo playlist.

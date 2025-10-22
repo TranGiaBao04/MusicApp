@@ -6,7 +6,7 @@ namespace Group03.MusicPlayerApp.Data.Entities
 {
     /// <summary>
     /// Entity cho bài hát trong database.
-    /// Map với bảng "Songs" trong SQLite.
+    /// Map với bảng "Songs" trong SQL Server.
     /// Owner: Thành viên 6 (Data & Intelligence Engineer)
     /// 
     /// NOTE: Entity khác với Model/Song.cs
@@ -27,39 +27,39 @@ namespace Group03.MusicPlayerApp.Data.Entities
         /// <summary>
         /// Tên bài hát (đọc từ metadata MP3).
         /// </summary>
-        [Required]
-        [MaxLength(500)]
-        public string Title { get; set; }
+    [Required]
+    [MaxLength(500)]
+    public string Title { get; set; } = string.Empty;
         
         /// <summary>
         /// Tên nghệ sĩ.
         /// </summary>
-        [MaxLength(500)]
-        public string Artist { get; set; }
+    [MaxLength(500)]
+    public string Artist { get; set; } = string.Empty;
         
         /// <summary>
         /// Tên album.
         /// </summary>
-        [MaxLength(500)]
-        public string Album { get; set; }
+    [MaxLength(500)]
+    public string Album { get; set; } = string.Empty;
         
         /// <summary>
         /// Đường dẫn tuyệt đối đến file nhạc.
         /// </summary>
-        [Required]
-        public string FilePath { get; set; }
+    [Required]
+    public string FilePath { get; set; } = string.Empty;
         
         /// <summary>
-        /// Thời lượng bài hát tính bằng Ticks (1 tick = 100 nanoseconds).
-        /// Lưu ý: TimeSpan không lưu trực tiếp được vào SQLite, phải convert sang long.
-        /// Khi map sang Model: TimeSpan.FromTicks(DurationTicks)
+    /// Thời lượng bài hát tính bằng Ticks (1 tick = 100 nanoseconds).
+    /// Lưu ý: Dù SQL Server hỗ trợ TimeSpan, dự án này lưu bằng ticks (long) để đơn giản
+    /// và tương thích đa provider. Khi map sang Model: TimeSpan.FromTicks(DurationTicks)
         /// </summary>
         public long DurationTicks { get; set; }
         
         /// <summary>
         /// Đường dẫn đến ảnh bìa (optional).
         /// </summary>
-        public string CoverArtPath { get; set; }
+    public string CoverArtPath { get; set; } = string.Empty;
         
         /// <summary>
         /// Số lần bài hát được phát.

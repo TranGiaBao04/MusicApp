@@ -1,18 +1,19 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Group03.MusicPlayerApp.Data.Entities;
 
 namespace Group03.MusicPlayerApp.Data
 {
     /// <summary>
-    /// DbContext cho ứng dụng Music Player (sử dụng SQL Server khi phát triển trên máy dev).
+    /// DbContext cho ứng dụng Music Player (sử dụng SQL Server).
     /// Owner: Thành viên 6 (Data & Intelligence Engineer)
     /// 
     /// HƯỚNG DẪN SỬ DỤNG:
-    /// 1. Cài NuGet packages (SEARCH: Entity):
-    /// -> Microsoft.EntityFrameworkCore
-    /// -> Microsoft.EntityFrameworkCore.Design
-    /// -> Microsoft.EntityFrameworkCore.SqlServer
-    /// -> Microsoft.EntityFrameworkCore.Tools
+    /// 1. Cài NuGet packages:
+    /// -> Microsoft.EntityFrameworkCore (9.0.10)
+    /// -> Microsoft.EntityFrameworkCore.Design (9.0.10)
+    /// -> Microsoft.EntityFrameworkCore.SqlServer (9.0.10)
+    /// -> Microsoft.EntityFrameworkCore.Tools (9.0.10)
     /// 
     /// 2. Tạo migration:
     ///    Add-Migration InitialCreate
@@ -20,8 +21,11 @@ namespace Group03.MusicPlayerApp.Data
     /// 3. Tạo/Cập nhật database:
     ///    Update-Database
     /// 
-    /// 4. Connection string mẫu (LocalDB):
-    ///    Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True
+    /// 4. Connection string được đọc từ (theo thứ tự ưu tiên):
+    ///    - Biến môi trường MUSICPLAYERAPP_CONNECTION_STRING (cao nhất)
+    ///    - appsettings.Local.json (không commit vào Git)
+    ///    - appsettings.Development.json
+    ///    - appsettings.json (mặc định - LocalDB)
     /// </summary>
     public class MusicPlayerDbContext : DbContext
     {
@@ -42,22 +46,21 @@ namespace Group03.MusicPlayerApp.Data
         /// </summary>
         public DbSet<PlaylistEntity> Playlists { get; set; }
         
-        // ==================== CONFIGURATION ====================
+        // ==================== CONSTRUCTOR ====================
         
         /// <summary>
-        /// Cấu hình kết nối database (SQL Server - LocalDB by default).
+        /// Constructor nhận DbContextOptions từ DI container.
+        /// Connection string được cấu hình trong App.xaml.cs.
         /// </summary>
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        public MusicPlayerDbContext(DbContextOptions<MusicPlayerDbContext> options)
+            : base(options)
         {
-            if (!optionsBuilder.IsConfigured)
-            {
-                // Sử dụng SQL Server LocalDB khi dev (không cần cài SQL Server full)
-                // Có thể đưa chuỗi kết nối vào appsettings sau này nếu cần.
-                var connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True";
-                optionsBuilder.UseSqlServer(connectionString);
-            }
+            // Không cần khởi tạo gì thêm, EF Core sẽ tự quản lý DbSets
+
         }
-        
+
+        // ==================== CONFIGURATION ====================
+
         /// <summary>
         /// Cấu hình model (relationships, indexes, constraints).
         /// </summary>
@@ -93,7 +96,7 @@ namespace Group03.MusicPlayerApp.Data
             modelBuilder.Entity<PlaylistEntity>(entity =>
             {
                 // Many-to-many relationship giữa Playlist và Song
-                // EF Core 5+ tự động tạo bảng trung gian
+                // EF Core 9.0 tự động tạo bảng trung gian (skip navigation)
                 entity.HasMany(p => p.Songs)
                       .WithMany()
                       .UsingEntity(j => j.ToTable("PlaylistSongs")); // Tên bảng trung gian

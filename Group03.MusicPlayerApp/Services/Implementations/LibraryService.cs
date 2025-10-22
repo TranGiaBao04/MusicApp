@@ -108,28 +108,150 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         
         // ==================== PLAYLIST MANAGEMENT ====================
         
+        /// <summary>
+        /// Lấy tất cả playlist từ database kèm theo danh sách bài hát.
+        /// </summary>
         public async Task<List<Playlist>> GetAllPlaylistsAsync()
         {
-            // TODO: Implement
-            throw new NotImplementedException();
+            // BƯỚC 1: Query database với EAGER LOADING
+            // .Include(p => p.Songs) = JOIN với bảng Songs qua bảng trung gian PlaylistSongs
+            // Nếu không Include → p.Songs sẽ null → EntityModelMapper.ToModel() crash
+            var playlistEntities = await _dbContext.Playlists
+                .Include(p => p.Songs)  // ← QUAN TRỌNG: Load luôn Songs
+                .ToListAsync();
+            
+            // BƯỚC 2: Chuyển đổi Entity → Model
+            // PlaylistEntity không có INotifyPropertyChanged → không bind được với UI
+            // Playlist (Model) có INPC → UI tự động update khi data thay đổi
+            var playlists = playlistEntities
+                .Select(EntityModelMapper.ToModel)
+                .ToList();
+            
+            return playlists;
         }
         
+        /// <summary>
+        /// Tạo playlist mới với tên cho trước.
+        /// </summary>
         public async Task<Playlist> CreatePlaylistAsync(string name)
         {
-            // TODO: Implement
-            throw new NotImplementedException();
+            // BƯỚC 1: Tạo PlaylistEntity mới
+            var playlistEntity = new Data.Entities.PlaylistEntity
+            {
+                // Id không cần set → SQL Server tự tăng
+                Name = name,
+                Description = null,  // Mặc định null, user có thể sửa sau
+                CreatedDate = DateTime.Now,
+                Songs = new List<Data.Entities.SongEntity>()  // Collection rỗng
+            };
+            
+            // BƯỚC 2: Add vào DbContext (chưa lưu vào DB)
+            // Lúc này entity ở state "Added" - chờ SaveChanges
+            _dbContext.Playlists.Add(playlistEntity);
+            
+            // BƯỚC 3: Commit transaction - INSERT INTO database
+            // Sau lệnh này, playlistEntity.Id sẽ có giá trị (do SQL Server gen)
+            await _dbContext.SaveChangesAsync();
+            
+            // BƯỚC 4: Chuyển Entity → Model và trả về
+            return EntityModelMapper.ToModel(playlistEntity);
         }
         
+        /// <summary>
+        /// Xóa playlist khỏi database.
+        /// </summary>
+        public async Task DeletePlaylistAsync(int playlistId)
+        {
+            // BƯỚC 1: Tìm playlist trong database
+            var playlist = await _dbContext.Playlists.FindAsync(playlistId);
+            
+            if (playlist == null)
+            {
+                throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
+            }
+            
+            // BƯỚC 2: Remove entity → track state = Deleted
+            _dbContext.Playlists.Remove(playlist);
+            
+            // BƯỚC 3: Commit transaction
+            // DELETE FROM Playlists WHERE Id = @playlistId
+            // EF Core tự động xóa records trong PlaylistSongs (cascade delete)
+            await _dbContext.SaveChangesAsync();
+        }
+        
+        /// <summary>
+        /// Thêm bài hát vào playlist (Many-to-Many relationship).
+        /// </summary>
         public async Task AddSongToPlaylistAsync(int playlistId, Song song)
         {
-            // TODO: Implement
-            throw new NotImplementedException();
+            // BƯỚC 1: Tìm playlist trong database
+            // .Include(p => p.Songs) → load collection Songs để kiểm tra + modify
+            var playlist = await _dbContext.Playlists
+                .Include(p => p.Songs)
+                .FirstOrDefaultAsync(p => p.Id == playlistId);
+            
+            if (playlist == null)
+            {
+                throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
+            }
+            
+            // BƯỚC 2: Tìm SongEntity trong database
+            // Song (Model) → cần tìm SongEntity tương ứng trong DB
+            var songEntity = await _dbContext.Songs.FindAsync(song.Id);
+            
+            if (songEntity == null)
+            {
+                throw new InvalidOperationException($"Bài hát với ID {song.Id} không tồn tại.");
+            }
+            
+            // BƯỚC 3: Kiểm tra trùng lặp
+            // Nếu bài hát đã có trong playlist → không thêm nữa
+            if (playlist.Songs.Any(s => s.Id == songEntity.Id))
+            {
+                return; // Bài hát đã có rồi, không làm gì
+            }
+            
+            // BƯỚC 4: Thêm bài hát vào playlist
+            // EF Core tự động track relationship → INSERT vào PlaylistSongs
+            playlist.Songs.Add(songEntity);
+            
+            // BƯỚC 5: Commit transaction
+            // INSERT INTO PlaylistSongs (PlaylistId, SongId) VALUES (@playlistId, @songId)
+            await _dbContext.SaveChangesAsync();
         }
         
+        /// <summary>
+        /// Xóa bài hát khỏi playlist (chỉ xóa relationship, không xóa Song entity).
+        /// </summary>
         public async Task RemoveSongFromPlaylistAsync(int playlistId, int songId)
         {
-            // TODO: Implement
-            throw new NotImplementedException();
+            // BƯỚC 1: Tìm playlist kèm Songs
+            var playlist = await _dbContext.Playlists
+                .Include(p => p.Songs)
+                .FirstOrDefaultAsync(p => p.Id == playlistId);
+            
+            if (playlist == null)
+            {
+                throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
+            }
+            
+            // BƯỚC 2: Tìm bài hát trong collection Songs của playlist
+            // ⚠️ QUAN TRỌNG: Tìm trong playlist.Songs, KHÔNG phải _dbContext.Songs
+            var songInPlaylist = playlist.Songs.FirstOrDefault(s => s.Id == songId);
+            
+            if (songInPlaylist == null)
+            {
+                // Bài hát không có trong playlist → không làm gì
+                return;
+            }
+            
+            // BƯỚC 3: Remove khỏi collection
+            // EF Core tự động track → DELETE FROM PlaylistSongs WHERE PlaylistId=? AND SongId=?
+            // ⚠️ KHÔNG xóa Song khỏi bảng Songs → Song vẫn còn trong thư viện
+            playlist.Songs.Remove(songInPlaylist);
+            
+            // BƯỚC 4: Commit transaction
+            await _dbContext.SaveChangesAsync();
         }
     }
 }

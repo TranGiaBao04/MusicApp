@@ -8,7 +8,7 @@ Mở **Package Manager Console** trong Visual Studio, chạy lần lượt:
 Install-Package NAudio -Version 2.2.1
 Install-Package TagLibSharp -Version 2.3.0
 Install-Package Microsoft.EntityFrameworkCore -Version 9.0.0
-Install-Package Microsoft.EntityFrameworkCore.Sqlite -Version 9.0.0
+Install-Package Microsoft.EntityFrameworkCore.SqlServer -Version 9.0.10
 Install-Package Microsoft.EntityFrameworkCore.Tools -Version 9.0.0
 Install-Package Microsoft.Extensions.DependencyInjection -Version 9.0.0
 ```

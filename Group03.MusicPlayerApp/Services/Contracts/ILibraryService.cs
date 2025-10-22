@@ -54,6 +54,12 @@ namespace Group03.MusicPlayerApp.Services.Contracts
         Task<Playlist> CreatePlaylistAsync(string name);
         
         /// <summary>
+        /// Xóa playlist.
+        /// </summary>
+        /// <param name="playlistId">ID của playlist cần xóa</param>
+        Task DeletePlaylistAsync(int playlistId);
+        
+        /// <summary>
         /// Thêm bài hát vào playlist.
         /// </summary>
         /// <param name="playlistId">ID của playlist</param>

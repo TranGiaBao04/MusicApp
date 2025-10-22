@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using Group03.MusicPlayerApp.Data.Entities;
 using Group03.MusicPlayerApp.Models;
 
@@ -41,14 +42,14 @@ namespace Group03.MusicPlayerApp.Helpers
                 DateAdded = entity.DateAdded
             };
         }
-        
+
         /// <summary>
         /// Chuyển Song (UI model) sang SongEntity (database).
         /// </summary>
         public static SongEntity ToEntity(Song model)
         {
             if (model == null) return null;
-            
+
             return new SongEntity
             {
                 Id = model.Id,
@@ -65,5 +66,21 @@ namespace Group03.MusicPlayerApp.Helpers
         
         // ==================== PLAYLIST MAPPING ====================
         // TODO: Thêm ToModel/ToEntity cho Playlist nếu cần
+        public static Playlist ToModel(PlaylistEntity entity)
+        {
+            if (entity == null) return null;
+
+            var model = new Playlist
+            {
+                Id = entity.Id,
+                Name = entity.Name,
+                Description = entity.Description,
+                CreatedDate = entity.CreatedDate,
+                Songs = new ObservableCollection<Song>(
+                    (entity.Songs ?? Enumerable.Empty<SongEntity>()).Select(ToModel).Where(s => s != null)
+                )
+            };
+            return model;
+        }
     }
 }

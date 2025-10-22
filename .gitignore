@@ -361,3 +361,22 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# --- Custom additions for this repo ---
+# SQLite database files (if any tooling or tests create them)
+*.db
+*.db-shm
+*.db-wal
+
+# VS Code workspace settings
+.vscode/
+
+# JetBrains Rider/IDEA
+.idea/
+*.sln.iml
+
+# Local configuration with passwords
+appsettings.Local.json
+
+# Example local configuration file
+appsettings.Local.json.example

@@ -40,7 +40,7 @@ Group03.MusicPlayerApp/
 │   │   ├── PlayHistoryEntity.cs        # Entity cho bảng PlayHistory
 │   │   └── PlaylistEntity.cs           # Entity cho bảng Playlists
 │   │
-│   ├── MusicPlayerDbContext.cs     # EF Core DbContext (SQLite)
+│   ├── MusicPlayerDbContext.cs     # EF Core DbContext (SQL Server)
 │   └── 📂 Migrations/              # EF migrations (tự động tạo)
 │
 ├── 📂 Helpers/                     # Utilities & Helpers
@@ -76,7 +76,7 @@ Services (Business Logic)
     ↕ LINQ queries
 DbContext (EF Core)
     ↕ SQL
-SQLite Database (musicplayer.db)
+SQL Server Database (LocalDB: MusicPlayerDb)
 ```
 
 ---
@@ -90,13 +90,18 @@ Install-Package NAudio
 # Metadata extraction
 Install-Package TagLibSharp
 
-# Database (EF Core + SQLite)
+# Database (EF Core + SQL Server)
 Install-Package Microsoft.EntityFrameworkCore
-Install-Package Microsoft.EntityFrameworkCore.Sqlite
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
 Install-Package Microsoft.EntityFrameworkCore.Tools
 
 # Dependency Injection
 Install-Package Microsoft.Extensions.DependencyInjection
+
+# Configuration (for appsettings.json)
+Install-Package Microsoft.Extensions.Configuration
+Install-Package Microsoft.Extensions.Configuration.Json
+Install-Package Microsoft.Extensions.Configuration.EnvironmentVariables
 
 # UI Theme (optional - cài sau)
 Install-Package MaterialDesignThemes
@@ -113,11 +118,74 @@ git pull origin main
 dotnet restore
 ```
 
-### 2. Tạo database (chỉ cần chạy 1 lần)
+### 2. Cấu hình database
+📖 **Xem chi tiết:** [DATABASE_SETUP.md](DATABASE_SETUP.md)
+
+**Tùy chọn A - Dùng LocalDB (Khuyến nghị):**
 ```powershell
-# Mở Package Manager Console trong Visual Studio
-Add-Migration InitialCreate
+# Không cần cấu hình gì, chỉ cần chạy app
+dotnet run
+```
+
+**Tùy chọn B - Dùng SQL Server riêng:**
+```powershell
+# 1. Tạo file cấu hình cá nhân
+copy appsettings.Local.json.example appsettings.Local.json
+
+# 2. Sửa connection string trong appsettings.Local.json
+# Server=.\\SQLEXPRESS;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True
+
+# 3. Chạy app (tự động tạo DB)
+dotnet run
+```
+
+### 3. (Tùy chọn) Cài packages Configuration nếu chưa có
+```powershell
+.\setup-appsettings.ps1
+```
+
+---
+
+## 🗄️ Cấu hình Database
+
+Connection string được quản lý qua **appsettings.json** với thứ tự ưu tiên:
+1. Biến môi trường `MUSICPLAYERAPP_CONNECTION_STRING` (cao nhất)
+2. `appsettings.Local.json` (không commit - dùng cho máy cá nhân)
+3. `appsettings.Development.json` (Development)
+4. `appsettings.json` (mặc định - LocalDB)
+
+Mặc định app dùng SQL Server LocalDB:
+```
+Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+Nếu dùng SQL Server Express/Standard, tạo `appsettings.Local.json`:
+```json
+{
+  "ConnectionStrings": {
+    "MusicPlayerDb": "Server=.\\SQLEXPRESS;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True"
+  }
+}
+```
+
+Hoặc cấu hình bằng biến môi trường:
+```powershell
+# PowerShell - áp dụng trong phiên làm việc hiện tại
+$env:MUSICPLAYERAPP_CONNECTION_STRING = "Server=yourServer;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True"
+
+# Xoá để quay về LocalDB mặc định
+Remove-Item Env:\MUSICPLAYERAPP_CONNECTION_STRING
+```
+
+### Quản lý Migrations
+```powershell
+# Tạo migration (Visual Studio Package Manager Console)
+Add-Migration YourMigrationName
 Update-Database
+
+# hoặc dùng .NET CLI
+dotnet ef migrations add YourMigrationName
+dotnet ef database update
 ```
 
 ### 3. Chạy ứng dụng
@@ -125,6 +193,12 @@ Update-Database
 dotnet run
 # Hoặc: F5 trong Visual Studio
 ```
+
+App sẽ tự động:
+- Đọc connection string từ appsettings
+- Tạo database nếu chưa có
+- Apply migrations
+- Khởi động UI
 
 ---
 
@@ -181,6 +255,9 @@ Install-Package NAudio
 Add-Migration InitialCreate
 Update-Database
 ```
+
+### Lỗi: "A network-related or instance-specific error"
+→ Cài SQL Server Express hoặc bật LocalDB (Visual Studio đã kèm). Kiểm tra connection string đúng instance.
 
 ### Lỗi: "Service not registered in DI"
 → Kiểm tra `App.xaml.cs`, đảm bảo service đã được `AddSingleton` hoặc `AddTransient`
