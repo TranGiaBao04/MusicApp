@@ -10,24 +10,32 @@ namespace Group03.MusicPlayerApp.Views
     public partial class MainWindow : Window
     {
         private readonly LibraryViewModel _libraryViewModel;
+        private readonly PlayerViewModel _playerViewModel;
 
-        // Constructor này nhận ViewModel từ DI (App.xaml.cs)
-        public MainWindow(LibraryViewModel libraryViewModel)
+        // Constructor nhận cả LibraryViewModel và PlayerViewModel từ DI
+        public MainWindow(LibraryViewModel libraryViewModel, PlayerViewModel playerViewModel)
         {
             InitializeComponent();
 
             _libraryViewModel = libraryViewModel;
+            _playerViewModel = playerViewModel;
 
-            // Gán DataContext (Lỗi CS0103 'LibraryViewControl' sẽ hết)
+            // Gán DataContext cho LibraryView
             LibraryViewControl.DataContext = _libraryViewModel;
+            
+            // Gán DataContext cho PlayerView
+            PlayerViewControl.DataContext = _playerViewModel;
 
             // Populate Recently Played list (lấy 6 bài hát đầu từ mock data)
             PopulateRecentlyPlayed();
 
-            this.Loaded += MainWindow_Loaded;
+            // ==================== TEST MODE: KHÔNG CẦN DATABASE ====================
+            // Comment out phần này để dùng mock data thay vì load từ DB
+            // this.Loaded += MainWindow_Loaded;
+            // =======================================================================
         }
 
-        // Hàm này gọi LoadAllSongsCommand
+        // Hàm này gọi LoadAllSongsCommand (ĐANG COMMENT OUT)
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             if (_libraryViewModel.LoadAllSongsCommand.CanExecute(null))

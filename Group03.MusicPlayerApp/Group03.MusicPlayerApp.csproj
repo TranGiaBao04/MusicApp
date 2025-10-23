@@ -12,8 +12,6 @@
     <Folder Include="Data\" />
     <Folder Include="Models\" />
     <Folder Include="Assets\" />
-    <Folder Include="Services\" />
-    <Folder Include="Converters\" />
   </ItemGroup>
 
   <!-- NuGet package references -->

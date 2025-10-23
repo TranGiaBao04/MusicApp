@@ -402,6 +402,13 @@
                     <DataTemplate>
                         <Border Margin="0,0,0,8" Padding="12" Background="White"
                                 CornerRadius="8" Cursor="Hand">
+                            <Border.InputBindings>
+                                <!-- Double-click vào cả row để phát nhạc -->
+                                <MouseBinding MouseAction="LeftDoubleClick"
+                                            Command="{Binding DataContext.PlaySongCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                            </Border.InputBindings>
+
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="BorderBrush" Value="#F3F4F6"/>
@@ -414,10 +421,6 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-
-                            <Border.Effect>
-                                <DropShadowEffect Color="#000" Opacity="0.03" BlurRadius="8" ShadowDepth="0"/>
-                            </Border.Effect>
 
                             <Grid Height="60">
                                 <Grid.ColumnDefinitions>

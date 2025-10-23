@@ -35,7 +35,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// Dùng [CallerMemberName] để tự động lấy tên property gọi method này.
         /// </summary>
         /// <param name="propertyName">Tên property (tự động điền nhờ CallerMemberName)</param>
-        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
@@ -48,7 +48,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// <param name="value">Giá trị mới</param>
         /// <param name="propertyName">Tên property (tự động điền)</param>
         /// <returns>True nếu giá trị thay đổi, False nếu giống cũ</returns>
-        protected bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
+        protected bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
         {
             // So sánh giá trị cũ và mới
             if (EqualityComparer<T>.Default.Equals(storage, value))
