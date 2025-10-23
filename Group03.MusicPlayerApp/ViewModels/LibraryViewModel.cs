@@ -19,6 +19,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         // ==================== Private Fields ====================
 
         private readonly ILibraryService _libraryService;
+        private readonly PlayerViewModel _playerViewModel;
         private ObservableCollection<Song> _allSongs;
         private ObservableCollection<Song> _filteredSongs;
         private string _statusMessage;
@@ -105,11 +106,12 @@ namespace Group03.MusicPlayerApp.ViewModels
 
         /// <summary>
         /// Constructor này sẽ được Dependency Injection (trong App.xaml.cs) tự động gọi
-        /// và "bơm" ILibraryService vào.
+        /// và "bơm" ILibraryService và PlayerViewModel vào.
         /// </summary>
-        public LibraryViewModel(ILibraryService libraryService)
+        public LibraryViewModel(ILibraryService libraryService, PlayerViewModel playerViewModel)
         {
             _libraryService = libraryService;
+            _playerViewModel = playerViewModel;
 
             // Khởi tạo
             AllSongs = new ObservableCollection<Song>();
@@ -422,15 +424,22 @@ namespace Group03.MusicPlayerApp.ViewModels
 
         /// <summary>
         /// Phát ngay một bài hát.
-        /// TODO: Tích hợp với PlaybackService khi sẵn sàng.
+        /// Tích hợp với PlayerViewModel để phát nhạc.
         /// </summary>
-        private void PlaySong(Song song)
+        private async void PlaySong(Song song)
         {
             if (song == null) return;
 
-            // TODO: Gọi PlaybackService để phát bài hát
-            // Tạm thời chỉ thông báo
-            StatusMessage = $"Đang phát: {song.Title} - {song.Artist}";
+            try
+            {
+                // Gọi PlayerViewModel để load và phát bài hát
+                await _playerViewModel.LoadAndPlaySongAsync(song);
+                StatusMessage = $"Đang phát: {song.Title} - {song.Artist}";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Lỗi khi phát bài hát: {ex.Message}";
+            }
         }
 
         /// <summary>

@@ -36,23 +36,28 @@ namespace Group03.MusicPlayerApp
 
             var services = new ServiceCollection();
 
-            // ==================== DATABASE CONTEXT ====================
-            // Đăng ký DbContext với connection string từ configuration
+            // ==================== DATABASE CONTEXT (COMMENTED OUT FOR TESTING) ====================
+            // Comment out phần này khi test không cần database
+            /*
             services.AddDbContext<MusicPlayerDbContext>(options =>
                 options.UseSqlServer(
                     configuration.GetConnectionString("MusicPlayerDb") 
                     ?? throw new InvalidOperationException("Connection string 'MusicPlayerDb' not found.")
                 )
             );
+            */
 
             // ==================== SERVICES ====================
+            // ===== TEST MODE: DÙNG MOCK SERVICES THAY VÌ REAL SERVICES =====
             services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
-            services.AddSingleton<ILibraryService, LibraryService>();
+            services.AddSingleton<ILibraryService, MockLibraryService>(); // Mock - không cần DB
             services.AddSingleton<IPlaybackLogicService, PlaybackLogicService>();
-            services.AddSingleton<IAnalyticsService, AnalyticsService>();
+            services.AddSingleton<IAnalyticsService, MockAnalyticsService>(); // Mock - không cần DB
+            // ===============================================================
 
             // ==================== VIEWMODELS ====================
-            // services.AddTransient<PlayerViewModel>();
+            services.AddTransient<PlayerViewModel>();
+            services.AddTransient<PlayerView>();
             services.AddTransient<LibraryViewModel>();
             services.AddTransient<PlaylistViewModel>();  // ← Thêm PlaylistViewModel
             // services.AddTransient<VisualizerViewModel>();
@@ -62,13 +67,15 @@ namespace Group03.MusicPlayerApp
 
             _serviceProvider = services.BuildServiceProvider();
 
-            // ==================== APPLY EF CORE MIGRATIONS ====================
-            // Tự động tạo/cập nhật database schema khi app khởi động
+            // ==================== APPLY EF CORE MIGRATIONS (COMMENTED OUT) ====================
+            // Comment out phần này khi test không cần database
+            /*
             using (var scope = _serviceProvider.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<MusicPlayerDbContext>();
                 db.Database.Migrate();
             }
+            */
 
             // ==================== SHOW MAIN WINDOW ====================
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
