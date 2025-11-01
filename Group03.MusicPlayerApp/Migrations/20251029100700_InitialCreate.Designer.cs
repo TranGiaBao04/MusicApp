@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Group03.MusicPlayerApp.Migrations
 {
     [DbContext(typeof(MusicPlayerDbContext))]
-    [Migration("20251021164346_UpdatePlaylistSchema")]
-    partial class UpdatePlaylistSchema
+    [Migration("20251029100700_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -107,6 +107,9 @@ namespace Group03.MusicPlayerApp.Migrations
                     b.Property<string>("FilePath")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("bit");
 
                     b.Property<int>("PlayCount")
                         .HasColumnType("int");

@@ -17,19 +17,19 @@ namespace Group03.MusicPlayerApp.Services.Contracts
         /// </summary>
         /// <param name="songId">ID của bài hát</param>
         Task LogPlayHistoryAsync(int songId);
-        
+
         /// <summary>
         /// Lấy danh sách bài hát được nghe nhiều nhất.
         /// </summary>
         /// <param name="count">Số lượng bài (mặc định 10)</param>
         Task<List<Song>> GetMostPlayedSongsAsync(int count = 10);
-        
+
         /// <summary>
         /// Lấy danh sách bài hát nghe gần đây.
         /// </summary>
         /// <param name="count">Số lượng bài (mặc định 10)</param>
         Task<List<Song>> GetRecentlyPlayedAsync(int count = 10);
-        
+
         /// <summary>
         /// Lấy top nghệ sĩ được nghe nhiều nhất.
         /// </summary>

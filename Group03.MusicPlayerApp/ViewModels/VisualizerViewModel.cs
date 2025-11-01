@@ -1,244 +1,180 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using Group03.MusicPlayerApp.Services.Contracts;
-using Group03.MusicPlayerApp.Helpers;
 
 namespace Group03.MusicPlayerApp.ViewModels
 {
-    /// <summary>
-    /// ViewModel cho Audio Visualizer v?i FFT animation.
-    /// Owner: TV5 (Special Features Engineer)
-    /// 
-    /// FEATURES:
-    /// - Mock animation v?i 64 bars (20Hz - 20kHz range)
-    /// - 60 FPS smooth animation
-    /// - Customizable speed & colors
-    /// - Integration v?i IAudioPlayerService (khi c� FFT data)
-    /// 
-    /// TODO:
-    /// - K?t n?i v?i AudioPlayerService.GetFFTData() khi TV2 implement
-    /// - Th�m themes (Neon, Rainbow, Classic)
-    /// - Save visualization settings
-    /// </summary>
     public class VisualizerViewModel : ViewModelBase
     {
-        private readonly IAudioPlayerService _audioPlayerService;
-        private readonly DispatcherTimer _animationTimer;
-        private readonly Random _random = new();
-        
-        // Animation bars data
-        private readonly int BarCount = 64;
-        private readonly double[] _barHeights;
-        private readonly double[] _targetHeights;
-        private readonly double[] _velocities;
-        
-        // Properties
-        private bool _isAnimationEnabled = true;
-        private double _animationSpeed = 1.0;
-        private string _currentSongTitle = "Mock Song - Test Artist";
-        private double _currentFPS = 60.0;
-        private bool _isPlaying = false;
-        
-        public VisualizerViewModel(IAudioPlayerService audioPlayerService)
-        {
-            _audioPlayerService = audioPlayerService;
-            
-            // Initialize arrays
-            _barHeights = new double[BarCount];
-            _targetHeights = new double[BarCount];
-            _velocities = new double[BarCount];
-            
-            // Setup animation timer (60 FPS)
-            _animationTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(1000.0 / 60)
-            };
-            _animationTimer.Tick += AnimationTimer_Tick;
-            
-            // Subscribe to audio events
-            if (_audioPlayerService != null)
-            {
-                _audioPlayerService.PositionChanged += OnPositionChanged;
-                _audioPlayerService.PlaybackFinished += OnPlaybackFinished;
-            }
-            
-            // Start with mock animation
-            StartMockAnimation();
-        }
-        
-        // ==================== PROPERTIES ====================
-        
-        public bool IsAnimationEnabled
-        {
-            get => _isAnimationEnabled;
-            set
-            {
-                if (SetProperty(ref _isAnimationEnabled, value))
-                {
-                    if (value)
-                        _animationTimer.Start();
-                    else
-                        _animationTimer.Stop();
-                }
-            }
-        }
-        
-        public double AnimationSpeed
-        {
-            get => _animationSpeed;
-            set => SetProperty(ref _animationSpeed, value);
-        }
-        
-        public string CurrentSongTitle
-        {
-            get => _currentSongTitle;
-            set => SetProperty(ref _currentSongTitle, value);
-        }
-        
-        public double CurrentFPS
-        {
-            get => _currentFPS;
-            set => SetProperty(ref _currentFPS, value);
-        }
-        
+        private readonly IAudioPlayerService? _audioPlayerService;
+        private readonly DispatcherTimer _timer;
+        private readonly Random _random;
+        private bool _isPlaying;
+
+        public ObservableCollection<int> BarHeights { get; }
+
         public bool IsPlaying
         {
             get => _isPlaying;
-            set => SetProperty(ref _isPlaying, value);
-        }
-        
-        // ==================== ANIMATION LOGIC ====================
-        
-        private void StartMockAnimation()
-        {
-            // Generate initial random heights
-            for (int i = 0; i < BarCount; i++)
+            set
             {
-                _barHeights[i] = _random.NextDouble() * 100;
-                _targetHeights[i] = _random.NextDouble() * 100;
-                _velocities[i] = 0;
-            }
-            
-            if (IsAnimationEnabled)
-                _animationTimer.Start();
-        }
-        
-        private void AnimationTimer_Tick(object sender, EventArgs e)
-        {
-            if (!IsAnimationEnabled) return;
-            
-            // Mock FFT data generation
-            UpdateMockFFTData();
-            
-            // Smooth animation v?i spring physics
-            for (int i = 0; i < BarCount; i++)
-            {
-                // Spring equation: F = -k(x - target) - damping * velocity
-                var springForce = (_targetHeights[i] - _barHeights[i]) * 0.1 * AnimationSpeed;
-                var dampingForce = _velocities[i] * 0.8;
-                
-                _velocities[i] += springForce - dampingForce;
-                _barHeights[i] += _velocities[i];
-                
-                // Clamp values
-                _barHeights[i] = Math.Max(0, Math.Min(100, _barHeights[i]));
-            }
-            
-            // Trigger UI update
-            OnVisualizationDataChanged?.Invoke(_barHeights);
-            
-            // Update FPS (mock)
-            CurrentFPS = 60.0 + _random.NextDouble() * 2 - 1; // 59-61 FPS
-        }
-        
-        private void UpdateMockFFTData()
-        {
-            // Simulate different frequency responses
-            var time = DateTime.Now.Millisecond / 1000.0;
-            
-            for (int i = 0; i < BarCount; i++)
-            {
-                var frequency = i / (double)BarCount; // 0-1 normalized frequency
-                
-                // Mock different frequency bands
-                double intensity;
-                if (frequency < 0.1) // Bass (20-200 Hz)
+                if (_isPlaying != value)
                 {
-                    intensity = 60 + 30 * Math.Sin(time * 4 + i * 0.1);
+                    _isPlaying = value;
+                    OnPropertyChanged();
                 }
-                else if (frequency < 0.3) // Low-mid (200Hz-2kHz)
-                {
-                    intensity = 40 + 25 * Math.Sin(time * 6 + i * 0.2);
-                }
-                else if (frequency < 0.7) // Mid (2-10kHz)
-                {
-                    intensity = 30 + 20 * Math.Sin(time * 8 + i * 0.3);
-                }
-                else // High (10-20kHz)
-                {
-                    intensity = 15 + 15 * Math.Sin(time * 12 + i * 0.5);
-                }
-                
-                // Add randomness cho realistic effect
-                intensity += _random.NextDouble() * 10 - 5;
-                intensity = Math.Max(0, Math.Min(100, intensity));
-                
-                _targetHeights[i] = intensity;
             }
         }
-        
-        // ==================== AUDIO EVENTS ====================
-        
-        private void OnPositionChanged(object sender, TimeSpan position)
+
+        // Constructor - Inject service (optional for mock mode)
+        public VisualizerViewModel(IAudioPlayerService? audioPlayerService = null)
         {
-            // Update from audio service
-            IsPlaying = _audioPlayerService.IsPlaying;
-            
-            // TODO: Khi TV2 implement GetFFTData(), thay th? mock data ? ?�y
-            if (IsPlaying)
+            _audioPlayerService = audioPlayerService;
+            _random = new Random();
+            BarHeights = new ObservableCollection<int>();
+
+            // 32 cá»t visualizer
+            for (int i = 0; i < 32; i++)
             {
-                try
+                BarHeights.Add(0);
+            }
+
+            // Timer 50ms (=20FPS)
+            _timer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(50)
+            };
+            _timer.Tick += (s, e) => UpdateBars();
+
+            //  Subscribe to audio player events Äá» biáº¿t khi nÃ o Äang phÃ¡t
+            if (_audioPlayerService != null)
+            {
+                _audioPlayerService.PositionChanged += OnAudioPositionChanged;
+            }
+
+            // Auto-start visualizer
+            StartVisualization();
+        }
+
+        // Methods
+        public void StartVisualization()
+        {
+            if (!_timer.IsEnabled)
+                _timer.Start();
+        }
+
+        public void StopVisualization()
+        {
+            if (_timer.IsEnabled)
+            {
+                _timer.Stop();
+                // Reset vá» 0
+                for (int i = 0; i < BarHeights.Count; i++)
+                    BarHeights[i] = 0;
+            }
+        }
+
+        private void OnAudioPositionChanged(object sender, TimeSpan position)
+        {
+            // Cáº­p nháº­t tráº¡ng thÃ¡i IsPlaying
+            if (_audioPlayerService != null)
+            {
+                IsPlaying = _audioPlayerService.IsPlaying;
+            }
+        }
+
+        private void UpdateBars()
+        {
+            bool isPlaying = _audioPlayerService?.IsPlaying ?? false;
+
+            if (isPlaying && _audioPlayerService != null)
+            {
+                var fftData = _audioPlayerService.GetFFTData();
+
+                if (fftData != null && fftData.Length > 0)
                 {
-                    var fftData = _audioPlayerService.GetFFTData();
-                    if (fftData != null && fftData.Length > 0)
+                    // â NEW APPROACH: Map theo dáº£i táº§n sá» rÃµ rÃ ng hÆ¡n
+                    // FFT data: [0] = DC (bá» qua), [1-256] = bass to treble
+
+                    for (int i = 0; i < BarHeights.Count; i++)
                     {
-                        // Use real FFT data
-                        for (int i = 0; i < Math.Min(BarCount, fftData.Length); i++)
+                        // â Cáº£i thiá»n: Spread frequency range Äá»u hÆ¡n
+                        // Sá»­ dá»¥ng exponential scale Äá» bass (20-250Hz) vÃ  treble (2-20kHz) Äá»u hiá»n
+
+                        // Calculate frequency bin index
+                        // Use power curve: y = x^2 Äá» bass chiáº¿m nhiá»u bars hÆ¡n
+                        float normalizedPosition = (float)i / (BarHeights.Count - 1); // 0.0 to 1.0
+
+                        // â Quadratic mapping: bass nhiá»u bars, treble Ã­t bars
+                        float mappedPosition = (float)Math.Pow(normalizedPosition, 1.8);
+
+                        // Map to FFT index (skip DC offset at index 0)
+                        int fftIndex = (int)(mappedPosition * (fftData.Length / 2 - 1)) + 1;
+                        fftIndex = Math.Clamp(fftIndex, 1, fftData.Length / 2 - 1);
+
+                        // â Average nearby bins Äá» smooth hÆ¡n (giáº£m noise)
+                        float fftValue = 0;
+                        int avgRange = 3; // Average 3 bins
+                        int avgCount = 0;
+
+                        for (int offset = -avgRange; offset <= avgRange; offset++)
                         {
-                            _targetHeights[i] = Math.Max(0, Math.Min(100, fftData[i] * 100)); // Scale 0-1 to 0-100
+                            int sampleIndex = fftIndex + offset;
+                            if (sampleIndex >= 0 && sampleIndex < fftData.Length)
+                            {
+                                fftValue += fftData[sampleIndex];
+                                avgCount++;
+                            }
                         }
+                        fftValue /= avgCount;
+
+                        // â Scaling: Adjust multiplier Äá» bars Äá»§ cao
+                        // FFT values are very small (0.0001 - 0.01 typically)
+                        int barHeight = (int)(fftValue * 1200); // TÄng tá»« 800 lÃªn 1200
+
+                        // â Dynamic range: Minimum height khi cÃ³ Ã¢m thanh
+                        if (barHeight > 0)
+                        {
+                            barHeight = Math.Max(10, barHeight); // Min 10px khi cÃ³ sound
+                        }
+
+                        // Clamp to reasonable range
+                        barHeight = Math.Clamp(barHeight, 0, 150);
+
+                        // â Smoother transition: blend 70% old, 30% new
+                        int currentHeight = BarHeights[i];
+                        int smoothHeight = (int)(currentHeight * 0.7 + barHeight * 0.3);
+
+                        BarHeights[i] = smoothHeight;
                     }
                 }
-                catch
+                else
                 {
-                    // Fall back to mock data n?u GetFFTData() ch?a implement
-                    // Mock data ?� ???c handle trong UpdateMockFFTData()
+                    // Fallback: MOCK MODE náº¿u FFT data rá»ng
+                    for (int i = 0; i < BarHeights.Count; i++)
+                    {
+                        int newBarHeight = _random.Next(10, 100);
+                        BarHeights[i] = newBarHeight;
+                    }
+                }
+            }
+            else
+            {
+                // KhÃ´ng phÃ¡t nháº¡c: giáº£m dáº§n vá» 0 (smooth fade out)
+                for (int i = 0; i < BarHeights.Count; i++)
+                {
+                    if (BarHeights[i] > 0)
+                    {
+                        // Giáº£m 10 pixel má»i frame (smooth fade)
+                        BarHeights[i] = Math.Max(0, BarHeights[i] - 10);
+                    }
                 }
             }
         }
-        
-        private void OnPlaybackFinished(object sender, EventArgs e)
-        {
-            IsPlaying = false;
-            
-            // Fade out animation
-            for (int i = 0; i < BarCount; i++)
-            {
-                _targetHeights[i] = 0;
-            }
-        }
-        
-        // ==================== EVENTS ====================
-        
-        /// <summary>
-        /// Event ???c fire m?i frame ?? update UI.
-        /// View subscribe event n�y ?? v? bars tr�n Canvas.
-        /// </summary>
-        public event Action<double[]> OnVisualizationDataChanged;
     }
 }

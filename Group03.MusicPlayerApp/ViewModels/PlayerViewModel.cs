@@ -23,6 +23,7 @@ namespace Group03.MusicPlayerApp.ViewModels
     {
         private readonly IAudioPlayerService _audioPlayerService;
         private readonly IPlaybackLogicService _playbackLogicService;
+        private readonly IAnalyticsService _analyticsService;
 
         private Song? _currentSong;
         private bool _isPlaying;
@@ -33,8 +34,9 @@ namespace Group03.MusicPlayerApp.ViewModels
         private bool _isMuted = false;
         private bool _isPositionChanging; // Ngăn loop khi kéo slider
 
+
         /// <summary>
-        /// Bài hát đang phát hiện tại.
+        /// Bài hát đang phát phát hiện tại.
         /// </summary>
         /// 
         public Song? CurrentSong
@@ -42,12 +44,39 @@ namespace Group03.MusicPlayerApp.ViewModels
             get => _currentSong;
             set
             {
-                if(SetProperty(ref _currentSong, value)) 
+                if (SetProperty(ref _currentSong, value))
+                {
+                    //  Force update trên UI thread
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() =>
                     {
-                        // Thông báo command cập nhật trạng thái
+                        OnPropertyChanged(nameof(CurrentSong));
+                        OnPropertyChanged(nameof(CurrentSongTitle));
+                        OnPropertyChanged(nameof(CurrentSongArtist));
+
+                        // Refresh commands
                         CommandManager.InvalidateRequerySuggested();
-                    } 
+                    });
+
+                    System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] CurrentSong UI update - Title: '{CurrentSongTitle}', Artist: '{CurrentSongArtist}'");
+                }
             }
+        }
+
+        /// <summary>
+        /// Tên bài hát hiện tại (helper property cho binding).
+        /// </summary>
+        public string CurrentSongTitle
+        {
+            get => CurrentSong?.Title ?? "No song playing";
+        }
+
+
+        /// <summary>
+        /// Nghệ sĩ bài hát hiện tại (helper property cho binding).
+        /// </summary>
+        public string CurrentSongArtist
+        {
+            get => CurrentSong?.Artist ?? "Select a song from library";
         }
 
         /// <summary>
@@ -59,9 +88,9 @@ namespace Group03.MusicPlayerApp.ViewModels
             get => _isPlaying;
             set
             {
-                if(SetProperty(ref _isPlaying, value))
+                if (SetProperty(ref _isPlaying, value))
                 {
-                        CommandManager.InvalidateRequerySuggested();
+                    CommandManager.InvalidateRequerySuggested();
                 }
             }
         }
@@ -75,12 +104,11 @@ namespace Group03.MusicPlayerApp.ViewModels
             get => _currentPosition;
             set
             {
-                if (_isPositionChanging)
-                    return; // Đang kéo slider, không update từ event
-
+                // Luôn update _currentPosition
                 if (SetProperty(ref _currentPosition, value))
                 {
-                    // User kéo slider → seek đến vị trí mới
+                    // Chỉ seek khi KHÔNG đang trong quá trình event update
+                    // (tức là user đang thay đổi giá trị)
                     _audioPlayerService.Position = value;
                 }
             }
@@ -109,14 +137,14 @@ namespace Group03.MusicPlayerApp.ViewModels
                 if (SetProperty(ref _volume, clampedValue))
                 {
                     _audioPlayerService.Volume = (float)clampedValue;
-                    
+
                     // Nếu volume > 0 và đang mute → tự động unmute
                     if (clampedValue > 0 && _isMuted)
                     {
                         _isMuted = false;
                         OnPropertyChanged(nameof(IsMuted));
                     }
-                    
+
                     // Nếu volume = 0 → set mute
                     if (clampedValue == 0)
                     {
@@ -186,14 +214,63 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// </summary>
         public ICommand MuteCommand { get; }
 
+        /// <summary>
+        /// Command để bật/tắt Shuffle.
+        /// </summary>
+        public ICommand ShuffleCommand { get; }
+
+        /// <summary>
+        /// Command để chuyển đổi chế độ Repeat.
+        /// </summary>
+        public ICommand RepeatCommand { get; }
+
+        /// <summary>
+        /// Trạng thái Shuffle đang bật hay tắt.
+        /// </summary>
+        private bool _isShuffleEnabled;
+        public bool IsShuffleEnabled
+        {
+            get => _isShuffleEnabled;
+            set => SetProperty(ref _isShuffleEnabled, value);
+        }
+
+        /// <summary>
+        /// Chế độ Repeat hiện tại.
+        /// </summary>
+        private RepeatMode _currentRepeatMode = RepeatMode.None;
+        public RepeatMode CurrentRepeatMode
+        {
+            get => _currentRepeatMode;
+            set => SetProperty(ref _currentRepeatMode, value);
+        }
+
+        /// <summary>
+        /// Icon cho Repeat button (hiển thị khác nhau theo mode).
+        /// </summary>
+        public string RepeatIcon
+        {
+            get
+            {
+                return CurrentRepeatMode switch
+                {
+                    RepeatMode.None => "🔁",       // Repeat off
+                    RepeatMode.RepeatAll => "🔁",  // Repeat all (highlighted)
+                    RepeatMode.RepeatOne => "🔂",  // Repeat one
+                    _ => "🔁"
+                };
+            }
+        }
+
         // Constructor
 
         public PlayerViewModel(
             IAudioPlayerService audioService,
-            IPlaybackLogicService playbackLogicService)
+            IPlaybackLogicService playbackLogicService,
+            IAnalyticsService analyticsService)
         {
             _audioPlayerService = audioService ?? throw new ArgumentNullException(nameof(audioService));
             _playbackLogicService = playbackLogicService ?? throw new ArgumentNullException(nameof(playbackLogicService));
+            _analyticsService = analyticsService ?? throw new ArgumentNullException(nameof(analyticsService));
 
             // Subscribe to audio service events
             _audioPlayerService.PositionChanged += OnPositionChanged;
@@ -219,8 +296,17 @@ namespace Group03.MusicPlayerApp.ViewModels
             MuteCommand = new RelayCommand(
                 execute: ToggleMute);
 
+            ShuffleCommand = new RelayCommand(
+                execute: ToggleShuffle);
+
+            RepeatCommand = new RelayCommand(
+                execute: CycleRepeatMode);
+
             // Set initial volume
             _audioPlayerService.Volume = (float)_volume;
+
+            // ✅✅ THÊM: Force initial command state check
+            CommandManager.InvalidateRequerySuggested();
         }
 
         // COMMAND IMPLEMENTATIONS
@@ -257,6 +343,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// </summary>
         private async void PlayNext()
         {
+            // Lấy bài tiếp theo từ PlaybackLogicService (đã xử lý Repeat/Shuffle)
             var nextSong = _playbackLogicService.GetNextSong();
 
             if (nextSong != null)
@@ -265,7 +352,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             }
             else
             {
-                // Hết queue → stop
+                // Hết queue và không có Repeat → stop
                 Stop();
             }
         }
@@ -305,6 +392,42 @@ namespace Group03.MusicPlayerApp.ViewModels
             }
         }
 
+        /// <summary>
+        /// Bật/tắt chế độ Shuffle.
+        /// </summary>
+        private void ToggleShuffle()
+        {
+            IsShuffleEnabled = !IsShuffleEnabled;
+
+            if (IsShuffleEnabled)
+            {
+                // Shuffle queue hiện tại
+                _playbackLogicService.Shuffle();
+            }
+            // Note: Không cần "unshuffle" vì queue đã được shuffle rồi
+            // Nếu muốn restore order: cần lưu original queue trước khi shuffle
+        }
+
+        /// <summary>
+        /// Chuyển đổi giữa các chế độ Repeat: None → All → One → None.
+        /// </summary>
+        private void CycleRepeatMode()
+        {
+            CurrentRepeatMode = CurrentRepeatMode switch
+            {
+                RepeatMode.None => RepeatMode.RepeatAll,
+                RepeatMode.RepeatAll => RepeatMode.RepeatOne,
+                RepeatMode.RepeatOne => RepeatMode.None,
+                _ => RepeatMode.None
+            };
+
+            // Cập nhật service
+            _playbackLogicService.SetRepeatMode(CurrentRepeatMode);
+
+            // Notify UI về icon change
+            OnPropertyChanged(nameof(RepeatIcon));
+        }
+
         // PUBLIC METHODS
 
         /// <summary>
@@ -317,15 +440,34 @@ namespace Group03.MusicPlayerApp.ViewModels
             if (song == null)
                 throw new ArgumentNullException(nameof(song));
 
+            //  DEBUG LOG
+            System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] LoadAndPlaySongAsync called - Song: '{song.Title}' (ID: {song.Id})");
+
+            //  FIX: UPDATE UI PROPERTIES TRƯỚC KHI LOAD FILE
+            // Điều này đảm bảo UI được update ngay lập tức, không chờ file load xong
+            CurrentSong = song;
+
+            //  FIX: FORCE COMMAND MANAGER REFRESH NGAY
+            // Đảm bảo tất cả Command (đặc biệt là PlayPauseCommand) được re-evaluate CanExecute
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                CommandManager.InvalidateRequerySuggested();
+            });
+
+            System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] CurrentSong set to: '{CurrentSong?.Title}'");
+            System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] UI should now show song info and enable Play/Pause button");
+
             try
             {
-                // Update UI trước
-                CurrentSong = song;
+                // Reset trước khi load bài mới
+                Duration = TimeSpan.Zero;
+                CurrentPosition = TimeSpan.Zero;
+                OnPropertyChanged(nameof(DurationSeconds));
+                OnPropertyChanged(nameof(CurrentPositionSeconds));
 
-                // Load file nhạc
+                // Sau đó load
                 await _audioPlayerService.LoadAsync(song.FilePath);
-
-                // Update duration
+                await Task.Delay(200); // Cho chắc
                 Duration = _audioPlayerService.Duration;
                 OnPropertyChanged(nameof(DurationSeconds));
 
@@ -333,14 +475,58 @@ namespace Group03.MusicPlayerApp.ViewModels
                 _audioPlayerService.Play();
                 IsPlaying = true;
 
-                // Tăng play count (optional - có thể để LibraryService làm)
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Now playing: '{song.Title}' - IsPlaying: {IsPlaying}");
+
+                //  LOG ANALYTICS: Ghi lịch sử phát và tăng PlayCount trong DB
+                try
+                {
+                    await _analyticsService.LogPlayHistoryAsync(song.Id);
+                }
+                catch (Exception analyticsEx)
+                {
+                    // Không crash app nếu analytics lỗi, chỉ log
+                    System.Diagnostics.Debug.WriteLine($"Analytics error: {analyticsEx.Message}");
+                }
+
+                // Tăng play count local (cho UI update ngay)
                 song.PlayCount++;
+            }
+            catch (System.IO.FileNotFoundException)
+            {
+                // File không tồn tại
+                Helpers.DialogHelper.ShowError(
+                    $"Không tìm thấy file nhạc:\n{song.FilePath}\n\nFile có thể đã bị xóa hoặc di chuyển.",
+                    "File không tồn tại"
+                );
+                Stop();
+            }
+            catch (System.Runtime.InteropServices.COMException comEx)
+            {
+                // Lỗi codec/decoder (file format không support hoặc thiếu codec)
+                Helpers.DialogHelper.ShowError(
+                    $"Không thể phát file nhạc:\n{song.Title}\n\nLỗi: {comEx.Message}\n\nFile có thể bị hỏng, định dạng không được hỗ trợ, hoặc thiếu codec.",
+                    "Lỗi phát nhạc"
+                );
+                Stop();
+            }
+            catch (System.InvalidOperationException invalidEx)
+            {
+                // Lỗi operation không hợp lệ (ví dụ: file đang được sử dụng)
+                Helpers.DialogHelper.ShowError(
+                    $"Không thể phát file nhạc:\n{song.Title}\n\nLỗi: {invalidEx.Message}\n\nFile có thể đang được sử dụng bởi ứng dụng khác.",
+                    "Lỗi phát nhạc"
+                );
+                Stop();
             }
             catch (Exception ex)
             {
-                // TODO: Hiển thị error cho user (MessageBox hoặc StatusBar)
-                System.Diagnostics.Debug.WriteLine($"Error loading song: {ex.Message}");
+                // Lỗi chung
+                Helpers.DialogHelper.ShowError(
+                    $"Lỗi không xác định khi phát:\n{song.Title}\n\n{ex.Message}",
+                    "Lỗi"
+                );
                 Stop();
+                System.Diagnostics.Debug.WriteLine($"Error loading song: {ex}");
             }
         }
 
@@ -350,13 +536,13 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// </summary>
         private void OnPositionChanged(object? sender, TimeSpan position)
         {
+            // ⚠️ TẠM THỜI TẮT LOG NÀY để debug lyrics
+            // System.Diagnostics.Debug.WriteLine($"[VM] Update {position.TotalSeconds:0.0}");
+            
             // Chỉ update nếu user KHÔNG đang kéo slider
-            if (!_isPositionChanging)
-            {
-                _currentPosition = position;
-                OnPropertyChanged(nameof(CurrentPosition));
-                OnPropertyChanged(nameof(CurrentPositionSeconds));
-            }
+            _currentPosition = position;
+            OnPropertyChanged(nameof(CurrentPosition));
+            OnPropertyChanged(nameof(CurrentPositionSeconds));
         }
 
         /// <summary>
@@ -365,17 +551,21 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// </summary>
         private async void OnPlaybackFinished(object? sender, EventArgs e)
         {
+            System.Diagnostics.Debug.WriteLine("[PlayerViewModel] Playback finished - getting next song");
+
             IsPlaying = false;
 
-            // Tự động chuyển bài tiếp theo
+            //  Tự động chuyển bài tiếp theo (hỗ trợ Repeat mode)
             var nextSong = _playbackLogicService.GetNextSong();
 
             if (nextSong != null)
             {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Auto-playing next song: '{nextSong.Title}'");
                 await LoadAndPlaySongAsync(nextSong);
             }
             else
             {
+                System.Diagnostics.Debug.WriteLine("[PlayerViewModel] No next song - queue finished");
                 // Hết queue → reset về đầu
                 CurrentPosition = TimeSpan.Zero;
             }

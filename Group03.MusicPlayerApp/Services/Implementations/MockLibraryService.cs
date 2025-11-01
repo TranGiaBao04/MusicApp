@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Group03.MusicPlayerApp.Models;
 using Group03.MusicPlayerApp.Services.Contracts;
@@ -19,9 +20,15 @@ namespace Group03.MusicPlayerApp.Services.Implementations
             return Task.FromResult(new List<Song>());
         }
 
-        public Task<List<Song>> ImportSongsFromFolderAsync(string folderPath)
+        // C?P NH?T: Thêm overload m?i v?i IProgress và CancellationToken
+        public Task<List<Song>> ImportSongsFromFolderAsync(
+            string folderPath,
+            IProgress<(int current, int total, string fileName)> progress = null,
+            CancellationToken cancellationToken = default)
         {
-            // Gi? l?p import thành công
+            // Mock: Gi? l?p import thành công
+            // Báo cáo progress gi?
+            progress?.Report((0, 0, "Mock import - no real files"));
             return Task.FromResult(new List<Song>());
         }
 

@@ -1,0 +1,452 @@
+﻿<UserControl x:Class="Group03.MusicPlayerApp.Views.PlaylistView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Group03.MusicPlayerApp.Views"
+             xmlns:converters="clr-namespace:Group03.MusicPlayerApp.Converters"
+             mc:Ignorable="d" 
+             d:DesignHeight="600" d:DesignWidth="1000"
+             x:Name="PlaylistViewRoot">
+    <UserControl.Resources>
+        <converters:TimeSpanToStringConverter x:Key="TimeSpanStringConverter"/>
+        <converters:IsCurrentSongConverter x:Key="IsCurrentSongConverter"/>
+        <converters:IsSelectedPlaylistConverter x:Key="IsSelectedPlaylistConverter"/>
+    </UserControl.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Header -->
+            <RowDefinition Height="*"/>
+            <!-- Content -->
+        </Grid.RowDefinitions>
+
+        <!-- ==================== HEADER ==================== -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Playlists Songs" FontSize="28" FontWeight="Bold" Margin="0,0,0,10"/>
+
+            <!-- Create New Playlist -->
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <Grid Width="250" Margin="0,0,10,0">
+                    <TextBox Text="{Binding NewPlaylistName, UpdateSourceTrigger=PropertyChanged}"
+       Height="35"
+           VerticalContentAlignment="Center"
+   Padding="10,0"
+          FontSize="14"
+  x:Name="PlaylistNameTextBox">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Setter Property="Background" Value="White"/>
+                                <Setter Property="BorderBrush" Value="#D1D5DB"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsFocused" Value="True">
+                                        <Setter Property="BorderBrush" Value="#8B5CF6"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                        <Setter Property="Background" Value="#F9FAFB"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+
+                    <!-- Placeholder Text -->
+                    <TextBlock Text="Enter playlist name..."
+          FontSize="14"
+      Foreground="#9CA3AF"
+ VerticalAlignment="Center"
+     Padding="10,0"
+    IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=PlaylistNameTextBox, Path=Text}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <Button Command="{Binding CreatePlaylistCommand}"
+     Content="➕ Create Playlist"
+                Height="35"
+              Padding="15,0"
+     Background="#8B5CF6"
+   Foreground="White"
+      BorderThickness="0"
+       FontSize="14"
+                FontWeight="SemiBold"
+       Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+     CornerRadius="6"
+               Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="#7C3AED"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Background" Value="#D1D5DB"/>
+                                    <Setter Property="Cursor" Value="Arrow"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <!-- Status Message -->
+            <TextBlock Text="{Binding StatusMessage}"
+          FontSize="12"
+              Foreground="#6B7280"
+     Margin="0,5,0,0"/>
+        </StackPanel>
+
+        <!-- ==================== CONTENT ==================== -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="350"/>
+                <!-- Playlists List -->
+                <ColumnDefinition Width="*"/>
+                <!-- Songs in Selected Playlist -->
+            </Grid.ColumnDefinitions>
+
+            <!-- ==================== LEFT: PLAYLISTS LIST ==================== -->
+            <Border Grid.Column="0" Background="White" CornerRadius="8" Padding="15" Margin="0,0,132,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" Opacity="0.1" BlurRadius="10" ShadowDepth="2"/>
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="All Playlists" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                    <!-- Playlists List -->
+                    <ItemsControl Grid.Row="1"
+                                  ItemsSource="{Binding Playlists}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10" 
+                                        Margin="0,2" 
+                                        CornerRadius="6"
+   Cursor="Hand"
+         Background="Transparent"
+        MouseDown="PlaylistItem_Click"
+   Tag="{Binding}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="BorderBrush" Value="Transparent"/>
+                                            <Setter Property="BorderThickness" Value="2"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                </Trigger>
+                                                <!-- ✅ THÊM: Highlight playlist đang được chọn -->
+                                                <DataTrigger Value="True">
+                                                    <DataTrigger.Binding>
+                                                        <MultiBinding Converter="{StaticResource IsSelectedPlaylistConverter}">
+                                                            <Binding />
+                                                            <Binding Path="DataContext.SelectedPlaylist" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                        </MultiBinding>
+                                                    </DataTrigger.Binding>
+                                                    <Setter Property="Background" Value="#EDE9FE"/>
+                                                    <Setter Property="BorderBrush" Value="#8B5CF6"/>
+                                                    <Setter Property="BorderThickness" Value="2"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock FontSize="12" Foreground="#6B7280" Margin="0,2,0,0">
+       <Run Text="{Binding Songs.Count, Mode=OneWay}"/>
+           <Run Text=" songs"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+
+            <!-- ==================== RIGHT: SONGS IN SELECTED PLAYLIST ==================== -->
+            <Border Background="White" CornerRadius="8" Padding="20" Grid.ColumnSpan="2" Margin="243,0,23,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" Opacity="0.1" BlurRadius="10" ShadowDepth="2"/>
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <!-- Header cố định -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- Content có scroll -->
+                    </Grid.RowDefinitions>
+
+                    <!-- ===== HEADER CỐ ĐỊNH ===== -->
+                    <Grid Grid.Row="0" Margin="0,0,0,15">
+                        <!-- Text "Select a playlist" -->
+                        <TextBlock FontSize="20" 
+     FontWeight="Bold"
+  VerticalAlignment="Center"
+        HorizontalAlignment="Center"
+    Text="Select a playlist"
+       Foreground="#9CA3AF"
+                   x:Name="SelectPlaylistText">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPlaylist}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- ✅ Play Playlist Button - BÊN TRÁI -->
+                        <Button Command="{Binding PlayPlaylistCommand}"
+       Content="▶️ Play Playlist"
+        Background="#8B5CF6"
+     Foreground="White"
+       BorderThickness="0"
+         Padding="12,8"
+     FontSize="12"
+         FontWeight="SemiBold"
+        Cursor="Hand"
+          HorizontalAlignment="Left"
+        VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}"
+ CornerRadius="6"
+ Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPlaylist}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#7C3AED"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+
+                        <!-- ✅ Delete Playlist Button - BÊN PHẢI -->
+                        <Button Command="{Binding DeletePlaylistCommand}"
+         Content="🗑️ Delete Playlist"
+                Background="#EF4444"
+ Foreground="White"
+                BorderThickness="0"
+                Padding="12,8"
+         FontSize="12"
+        FontWeight="SemiBold"
+        Cursor="Hand"
+    HorizontalAlignment="Right"
+       VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}"
+            CornerRadius="6"
+              Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPlaylist}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#DC2626"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+
+                    <!-- ===== CONTENT AREA (có scroll) ===== -->
+                    <Grid Grid.Row="1">
+                        <!-- Songs List -->
+                        <ItemsControl ItemsSource="{Binding SelectedPlaylist.Songs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+ <Border Padding="10,8" 
+      CornerRadius="6"
+                 Margin="0,2"
+       Cursor="Hand"
+    MouseLeftButtonDown="SongItem_DoubleClick"
+      Tag="{Binding}">
+          <Border.Style>
+        <Style TargetType="Border">
+             <Setter Property="Background" Value="Transparent"/>
+  <Setter Property="BorderBrush" Value="Transparent"/>
+              <Setter Property="BorderThickness" Value="2"/>
+             <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#F3F4F6"/>
+         </Trigger>
+     <!-- ✅ THÊM: Highlight bài đang phát -->
+         <DataTrigger Value="True">
+        <DataTrigger.Binding>
+     <MultiBinding Converter="{StaticResource IsCurrentSongConverter}">
+          <Binding />
+          <Binding Path="DataContext.PlayerViewModel.CurrentSong" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+      </MultiBinding>
+     </DataTrigger.Binding>
+      <Setter Property="Background" Value="#EDE9FE"/>
+  <Setter Property="BorderBrush" Value="#8B5CF6"/>
+           <Setter Property="BorderThickness" Value="2"/>
+      </DataTrigger>
+       </Style.Triggers>
+    </Style>
+     </Border.Style>
+
+         <!-- Context Menu -->
+       <Border.ContextMenu>
+<ContextMenu>
+        <MenuItem Header=" ▶️  Play Now"
+     Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
+        CommandParameter="{Binding}"/>
+           <Separator/>
+      <MenuItem Header="🗑️ Remove from Playlist"
+         Command="{Binding DataContext.RemoveSongFromPlaylistCommand, Source={x:Reference PlaylistViewRoot}}"
+   CommandParameter="{Binding}"/>
+    </ContextMenu>
+    </Border.ContextMenu>
+
+          <Grid>
+         <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="250"/>
+            <!-- Title -->
+        <ColumnDefinition Width="200"/>
+        <!-- Artist -->
+      <ColumnDefinition Width="115"/>
+          <!-- Duration -->
+             <ColumnDefinition Width="115"/>
+        <!-- Actions -->
+        </Grid.ColumnDefinitions>
+
+    <!-- Title -->
+                <TextBlock Grid.Column="0"
+    Text="{Binding Title}"
+      FontWeight="SemiBold"
+          VerticalAlignment="Center"
+           Padding="5,0,0,0"
+         TextTrimming="CharacterEllipsis"/>
+
+           <!-- Artist -->
+     <TextBlock Grid.Column="1"
+        Text="{Binding Artist}"
+   Foreground="#6B7280"
+     VerticalAlignment="Center"
+           Padding="5,0,0,0"
+  TextTrimming="CharacterEllipsis"/>
+
+   <!-- Duration -->
+     <TextBlock Grid.Column="2"
+  Text="{Binding Duration, Converter={StaticResource TimeSpanStringConverter}}"
+  Foreground="#6B7280"
+          VerticalAlignment="Center"
+       HorizontalAlignment="Center"/>
+
+   <!-- Actions -->
+   <StackPanel Grid.Column="3"
+Orientation="Horizontal"
+        HorizontalAlignment="Center"
+  VerticalAlignment="Center"
+            Margin="0,0,6,0">
+    <Button Content="▶️"
+        Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
+   CommandParameter="{Binding}"
+      Background="Transparent"
+           Foreground="#8B5CF6"
+          BorderThickness="0"
+   Cursor="Hand"
+   FontSize="14"
+              Padding="2"
+           Margin="0,0,6,0"
+       ToolTip="Play song"
+   Focusable="False"/>
+
+            <Button Content="🗑️"
+        Command="{Binding DataContext.RemoveSongFromPlaylistCommand, Source={x:Reference PlaylistViewRoot}}"
+        CommandParameter="{Binding}"
+     Background="Transparent"
+         Foreground="#EF4444"
+    BorderThickness="0"
+     Cursor="Hand"
+  FontSize="12"
+     Padding="2"
+     ToolTip="Remove from playlist"
+   Focusable="False"/>
+         </StackPanel>
+   </Grid>
+        </Border>
+         </DataTemplate>
+     </ItemsControl.ItemTemplate>
+ </ItemsControl>
+
+                        <!-- Empty State -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPlaylist}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="📁" FontSize="48" HorizontalAlignment="Center" Opacity="0.5"/>
+                            <TextBlock Text="Select a playlist to view songs" 
+                           FontSize="16" 
+                           Foreground="#9CA3AF"
+                           HorizontalAlignment="Center"
+                           Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

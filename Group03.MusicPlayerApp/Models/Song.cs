@@ -24,6 +24,7 @@ namespace Group03.MusicPlayerApp.Models
         private string _coverArtPath;
         private int _playCount;
         private DateTime _dateAdded;
+        private bool _isFavorite;
         
         // ==================== PROPERTIES ====================
         
@@ -81,8 +82,27 @@ namespace Group03.MusicPlayerApp.Models
             set => SetProperty(ref _dateAdded, value);
         }
         
+        /// <summary>
+        /// Đánh dấu bài hát có phải là yêu thích hay không.
+        /// </summary>
+        public bool IsFavorite
+        {
+            get => _isFavorite;
+            set => SetProperty(ref _isFavorite, value);
+        }
+
+        /// <summary>
+        /// Lyrics in LRC format
+        /// </summary>
+        public string? Lyrics { get; set; }
+
+        /// <summary>
+        /// Path to external .lrc file
+        /// </summary>
+        public string? LyricsPath { get; set; }
+
         // ==================== INPC IMPLEMENTATION ====================
-        
+
         public event PropertyChangedEventHandler PropertyChanged;
         
         protected void OnPropertyChanged([CallerMemberName] string propertyName = null)

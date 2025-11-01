@@ -1,0 +1,513 @@
+﻿<UserControl x:Class="Group03.MusicPlayerApp.Views.NowPlayingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1400">
+
+    <UserControl.Resources>
+        <!-- Gradient Background -->
+        <LinearGradientBrush x:Key="PurpleGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#A78BFA" Offset="0"/>
+            <GradientStop Color="#818CF8" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- Waveform Bar Gradient (White for NowPlaying) -->
+        <LinearGradientBrush x:Key="WaveformGradient" StartPoint="0,1" EndPoint="0,0">
+            <GradientStop Color="#FFFFFF" Offset="0"/>
+            <GradientStop Color="#F0F0F0" Offset="0.5"/>
+            <GradientStop Color="#E0E0E0" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- Control Button Style -->
+        <Style x:Key="ControlButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="64"/>
+            <Setter Property="Height" Value="64"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="32"
+                                BorderThickness="2"
+                                BorderBrush="White">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#40FFFFFF"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#60FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Play/Pause Button Style -->
+        <Style x:Key="PlayButtonStyle" TargetType="Button" BasedOn="{StaticResource ControlButtonStyle}">
+            <Setter Property="Width" Value="80"/>
+            <Setter Property="Height" Value="80"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#8B5CF6"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Main Grid with Gradient Background -->
+    <Grid Background="{StaticResource PurpleGradient}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header: Close Button & Lyrics Toggle -->
+        <Grid Grid.Row="0" Margin="24,24,24,0" Panel.ZIndex="100">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Lyrics Toggle Button -->
+            <Button Grid.Column="0"
+                    HorizontalAlignment="Left"
+                    Click="LyricsButton_Click"
+                    Style="{StaticResource MaterialDesignIconButton}"
+                    Width="48" Height="48"
+                    Foreground="White"
+                    ToolTip="Show/Hide Lyrics">
+                <materialDesign:PackIcon Kind="TextBox" Width="28" Height="28"/>
+            </Button>
+
+            <!-- Close Button -->
+            <Button Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Click="CloseButton_Click"
+                    Style="{StaticResource MaterialDesignIconButton}"
+                    Width="48" Height="48"
+                    Foreground="White">
+                <materialDesign:PackIcon Kind="ChevronDown" Width="32" Height="32"/>
+            </Button>
+        </Grid>
+
+        <!-- Center: Album Art & Waveforms -->
+        <Grid Grid.Row="1" VerticalAlignment="Center">
+            <!-- Main Content -->
+            <Grid x:Name="MainContentGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT WAVEFORM (Mirrored) -->
+                <ItemsControl Grid.Column="0"
+                              x:Name="LeftWaveform"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Right"
+                              Margin="0,0,40,0"
+                              RenderTransformOrigin="0.5,0.5">
+                    <ItemsControl.RenderTransform>
+                        <ScaleTransform ScaleX="-1"/>
+                    </ItemsControl.RenderTransform>
+
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" 
+                                        VerticalAlignment="Center"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="2,0">
+                                <Rectangle Width="6"
+                                           Height="{Binding .}"
+                                           Fill="{StaticResource WaveformGradient}"
+                                           RadiusX="3"
+                                           RadiusY="3"
+                                           Opacity="0.9">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect Color="White" 
+                                                          BlurRadius="12" 
+                                                          ShadowDepth="0" 
+                                                          Opacity="0.6"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- CENTER: ALBUM ART -->
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="32"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Album Art -->
+                    <Border Grid.Row="0"
+                            Width="400" Height="350"
+                            Background="#40000000"
+                            CornerRadius="20"
+                            HorizontalAlignment="Center"
+                            Panel.ZIndex="10">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="60" 
+                                            ShadowDepth="0" 
+                                            Opacity="0.4"
+                                            Color="Black"/>
+                        </Border.Effect>
+
+                        <Border Background="#20FFFFFF" 
+                                CornerRadius="20"
+                                BorderThickness="1"
+                                BorderBrush="#40FFFFFF">
+                            <Grid>
+                                <TextBlock Text="🎵" 
+                                           FontSize="120" 
+                                           Foreground="White"
+                                           Opacity="0.7"
+                                           HorizontalAlignment="Center" 
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Border>
+
+                    <!-- Song Info -->
+                    <StackPanel Grid.Row="2" 
+                                HorizontalAlignment="Center"
+                                Panel.ZIndex="10">
+                        <TextBlock Text="{Binding CurrentSongTitle, FallbackValue='No Song Playing'}"
+                                   FontSize="36"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="600"
+                                   Margin="0,0,0,12">
+                            <TextBlock.Effect>
+                                <DropShadowEffect BlurRadius="8" 
+                                                ShadowDepth="2" 
+                                                Opacity="0.5"
+                                                Color="Black"/>
+                            </TextBlock.Effect>
+                        </TextBlock>
+
+                        <TextBlock Text="{Binding CurrentSongArtist, FallbackValue='Unknown Artist'}"
+                                   FontSize="24"
+                                   Foreground="#E0E0E0"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="500">
+                            <TextBlock.Effect>
+                                <DropShadowEffect BlurRadius="6" 
+                                                ShadowDepth="1" 
+                                                Opacity="0.4"
+                                                Color="Black"/>
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+                <!-- RIGHT WAVEFORM -->
+                <ItemsControl Grid.Column="2"
+                              x:Name="RightWaveform"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Left"
+                              Margin="40,0,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" 
+                                        VerticalAlignment="Center"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="2,0">
+                                <Rectangle Width="6"
+                                           Height="{Binding .}"
+                                           Fill="{StaticResource WaveformGradient}"
+                                           RadiusX="3"
+                                           RadiusY="3"
+                                           Opacity="0.9">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect Color="White" 
+                                                          BlurRadius="12" 
+                                                          ShadowDepth="0" 
+                                                          Opacity="0.6"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+
+            <!-- LYRICS PANEL (Overlay) -->
+            <Border x:Name="LyricsPanel"
+                    Background="#E0000000"
+                    CornerRadius="20"
+                    Margin="60,0"
+                    Visibility="Collapsed"
+                    Panel.ZIndex="50">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" 
+                                    ShadowDepth="0" 
+                                    Opacity="0.5"
+                                    Color="Black"/>
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Lyrics Header -->
+                    <Border Grid.Row="0" 
+                            Background="#20FFFFFF"
+                            CornerRadius="20,20,0,0"
+                            Padding="24,16">
+                        <Grid>
+                            <TextBlock Text="Lyrics" 
+                                       FontSize="20" 
+                                       FontWeight="Bold"
+                                       Foreground="White"
+                                       VerticalAlignment="Center"/>
+
+                            <StackPanel Orientation="Horizontal" 
+                                        HorizontalAlignment="Right">
+                                <Button Click="ToggleLyricsMode_Click"
+                                        Style="{StaticResource MaterialDesignIconButton}"
+                                        Width="36" Height="36"
+                                        Foreground="White"
+                                        ToolTip="Toggle Lyrics Mode">
+                                    <materialDesign:PackIcon x:Name="LyricsModeIcon" 
+                                                           Kind="FormatTextVariant" 
+                                                           Width="20" Height="20"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Lyrics Content -->
+                    <ScrollViewer x:Name="LyricsScrollViewer"
+                                  Grid.Row="1"
+                                  VerticalScrollBarVisibility="Hidden"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="40,20">
+                        <ItemsControl x:Name="LyricsItemsControl">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Text}"
+                                               FontSize="24"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               Margin="0,12"
+                                               Opacity="0.5">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="White"/>
+                                                <Setter Property="FontWeight" Value="Normal"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                        <Setter Property="FontSize" Value="28"/>
+                                                        <Setter Property="Opacity" Value="1.0"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Bottom: Controls -->
+        <Grid Grid.Row="2" Margin="80,0,80,60" Panel.ZIndex="100">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="24"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Progress Bar -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding CurrentPosition, StringFormat='{}{0:mm\\:ss}'}"
+                           Foreground="White"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="0,0,16,0"/>
+
+                <Slider x:Name="PositionSlider"
+                        Grid.Column="1"
+                        Value="{Binding CurrentPositionSeconds, Mode=TwoWay}"
+                        Maximum="{Binding DurationSeconds}"
+                        Minimum="0"
+                        VerticalAlignment="Center"
+                        Foreground="White"
+                        PreviewMouseDown="PositionSlider_PreviewMouseDown"
+                        PreviewMouseUp="PositionSlider_PreviewMouseUp">
+                    <Slider.Style>
+                        <Style TargetType="Slider">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Slider">
+                                        <Grid>
+                                            <Border Background="#40FFFFFF" 
+                                                    Height="6" 
+                                                    CornerRadius="3"/>
+                                            <Track x:Name="PART_Track">
+                                                <Track.DecreaseRepeatButton>
+                                                    <RepeatButton Command="Slider.DecreaseLarge">
+                                                        <RepeatButton.Template>
+                                                            <ControlTemplate>
+                                                                <Border Background="White" 
+                                                                        Height="6" 
+                                                                        CornerRadius="3"/>
+                                                            </ControlTemplate>
+                                                        </RepeatButton.Template>
+                                                    </RepeatButton>
+                                                </Track.DecreaseRepeatButton>
+                                                <Track.Thumb>
+                                                    <Thumb Width="20" Height="20">
+                                                        <Thumb.Template>
+                                                            <ControlTemplate>
+                                                                <Ellipse Fill="White">
+                                                                    <Ellipse.Effect>
+                                                                        <DropShadowEffect BlurRadius="8" 
+                                                                                        ShadowDepth="0" 
+                                                                                        Opacity="0.5"/>
+                                                                    </Ellipse.Effect>
+                                                                </Ellipse>
+                                                            </ControlTemplate>
+                                                        </Thumb.Template>
+                                                    </Thumb>
+                                                </Track.Thumb>
+                                            </Track>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Slider.Style>
+                </Slider>
+
+                <TextBlock Grid.Column="2"
+                           Text="{Binding Duration, StringFormat='{}{0:mm\\:ss}'}"
+                           Foreground="White"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0"/>
+            </Grid>
+
+            <!-- Control Buttons -->
+            <StackPanel Grid.Row="2" 
+                        Orientation="Horizontal" 
+                        HorizontalAlignment="Center">
+
+                <!-- Shuffle -->
+                <Button Command="{Binding ShuffleCommand}"
+                        Style="{StaticResource ControlButtonStyle}"
+                        Margin="0,0,16,0"
+                        ToolTip="Shuffle">
+                    <TextBlock Text="🔀" FontSize="24">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Opacity" Value="0.6"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsShuffleEnabled}" Value="True">
+                                        <Setter Property="Opacity" Value="1.0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Button>
+
+                <!-- Previous -->
+                <Button Command="{Binding PreviousCommand}"
+                        Style="{StaticResource ControlButtonStyle}"
+                        Margin="0,0,16,0"
+                        ToolTip="Previous">
+                    <materialDesign:PackIcon Kind="SkipPrevious" 
+                                           Width="32" Height="32"/>
+                </Button>
+
+                <!-- Play/Pause -->
+                <Button Command="{Binding PlayPauseCommand}"
+                        Style="{StaticResource PlayButtonStyle}"
+                        Margin="0,0,16,0"
+                        ToolTip="Play/Pause">
+                    <materialDesign:PackIcon Width="40" Height="40">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="materialDesign:PackIcon">
+                                <Setter Property="Kind" Value="Play"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <Setter Property="Kind" Value="Pause"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                </Button>
+
+                <!-- Next -->
+                <Button Command="{Binding NextCommand}"
+                        Style="{StaticResource ControlButtonStyle}"
+                        Margin="0,0,16,0"
+                        ToolTip="Next">
+                    <materialDesign:PackIcon Kind="SkipNext" 
+                                           Width="32" Height="32"/>
+                </Button>
+
+                <!-- Repeat -->
+                <Button Command="{Binding RepeatCommand}"
+                        Style="{StaticResource ControlButtonStyle}"
+                        ToolTip="{Binding CurrentRepeatMode}">
+                    <TextBlock Text="{Binding RepeatIcon}" FontSize="24">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Opacity" Value="0.6"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CurrentRepeatMode}" Value="RepeatAll">
+                                        <Setter Property="Opacity" Value="1.0"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentRepeatMode}" Value="RepeatOne">
+                                        <Setter Property="Opacity" Value="1.0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -16,12 +16,13 @@
         Background="#F5F6FA"
         TextElement.FontWeight="Regular"
         TextElement.FontSize="14"
-        FontFamily="Segoe UI, Roboto, sans-serif">
+        FontFamily="Segoe UI, Roboto, sans-serif"
+        KeyDown="Window_KeyDown" Loaded="Window_Loaded">
 
     <Window.Resources>
         <!-- Converters -->
         <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-        
+
         <!-- Gradient Brushes -->
         <LinearGradientBrush x:Key="PurpleGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#A78BFA" Offset="0"/>
@@ -37,6 +38,129 @@
             <GradientStop Color="#60A5FA" Offset="0"/>
             <GradientStop Color="#3B82F6" Offset="1"/>
         </LinearGradientBrush>
+
+        <!-- ✅ THÊM: Custom ScrollBar Style (giống LibraryView) -->
+        <Style x:Key="CustomScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="4"
+                                Margin="2,0"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CustomScrollBar" TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Background" Value="#F3F4F6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" 
+                                    CornerRadius="5"
+                                    Margin="2"/>
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource CustomScrollBarThumb}">
+                                        <Thumb.Background>
+                                            <SolidColorBrush Color="#8B5CF6"/>
+                                        </Thumb.Background>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PART_Track" Property="Thumb.Background">
+                                    <Setter.Value>
+                                        <SolidColorBrush Color="#7C3AED"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  Custom ScrollViewer Style -->
+        <Style x:Key="CustomScrollViewer" TargetType="{x:Type ScrollViewer}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ScrollContentPresenter Grid.Column="0"
+                                CanContentScroll="{TemplateBinding CanContentScroll}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Margin="{TemplateBinding Padding}" />
+
+                            <ScrollBar Grid.Column="1" 
+                                       x:Name="PART_VerticalScrollBar"
+                                       Style="{StaticResource CustomScrollBar}"
+                                       Orientation="Vertical"
+                                       Value="{TemplateBinding VerticalOffset}"
+                                       Maximum="{TemplateBinding ScrollableHeight}"
+                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                       Margin="4,0,4,0"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Menu Button Styles -->
+        <Style x:Key="MenuButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Foreground" Value="#6B7280"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style x:Key="InactiveMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F3F4F6"/>
+     </Trigger>
+ </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ActiveMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
+            <Setter Property="Background">
+                <Setter.Value>
+ <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+       <GradientStop Color="#A78BFA" Offset="0"/>
+  <GradientStop Color="#818CF8" Offset="1"/>
+            </LinearGradientBrush>
+        </Setter.Value>
+    </Setter>
+    <Setter Property="Foreground" Value="White"/>
+    <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+   <!--  Làm sáng background nhưng GIỮ FOREGROUND WHITE -->
+    <Setter Property="Background">
+      <Setter.Value>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+     <GradientStop Color="#B69BFC" Offset="0"/>
+            <GradientStop Color="#929DFA" Offset="1"/>
+                    </LinearGradientBrush>
+   </Setter.Value>
+            </Setter>
+            <!--  ĐẢM BẢO text vẫn thấy -->
+          <Setter Property="Foreground" Value="SlateGray"/>
+        </Trigger>
+    </Style.Triggers>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -60,49 +184,67 @@
                 <StackPanel>
                     <!-- Logo/Brand -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,32">
-                        <Ellipse Width="32" Height="32" Fill="{StaticResource PurpleGradient}"/>
-                        <TextBlock Text="Notee" FontSize="20" FontWeight="Bold"
-                                 Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        <!-- Logo icon với gradient tím -->
+                        <Grid Width="32" Height="32">
+                            <Ellipse Fill="{StaticResource PurpleGradient}" />
+                            <!-- Nốt nhạc trắng tối giản -->
+                            <Path Data="M10,8 L10,20 A2,2 0 1,0 14,20 L14,8 L22,6 L22,18 A2,2 0 1,0 26,18 L26,4 Z"
+                                  Fill="White"
+                                  Stretch="Uniform"
+                                  Width="20"
+                                  Height="20"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Brand text -->
+                        <TextBlock Text="Notee"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Margin="12,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource PurpleGradient}" />
                     </StackPanel>
 
                     <!-- Search Box -->
-                    <TextBox materialDesign:HintAssist.Hint="Search"
+                    <TextBox x:Name="SearchBox"
+                             materialDesign:HintAssist.Hint="Search"
                              materialDesign:TextFieldAssist.HasLeadingIcon="True"
                              materialDesign:TextFieldAssist.LeadingIcon="Magnify"
                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                              Margin="0,0,0,24"
-                             Background="#F3F4F6"/>
+                             Background="#F3F4F6"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!-- Menu Section -->
                     <TextBlock Text="MENU" FontSize="11" FontWeight="SemiBold"
                              Foreground="#9CA3AF" Margin="0,0,0,12"/>
 
                     <!-- Menu Items -->
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Background="{StaticResource PurpleGradient}"
-                            Foreground="White" Margin="0,0,0,4"
-                            Height="44">
+                    <Button x:Name="HomeButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,4"
+                            Click="HomeButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Home" Width="20" Height="20"/>
                             <TextBlock Text="Home" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280" Margin="0,0,0,4"
-                            Height="44">
+                    <Button x:Name="ProfileButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,4"
+                            Click="ProfileButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="AccountCircle" Width="20" Height="20"/>
                             <TextBlock Text="Profile" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280" Margin="0,0,0,4"
-                            Height="44">
+                    <Button x:Name="NotificationsButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,4"
+                            Click="NotificationsButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Bell" Width="20" Height="20"/>
                             <TextBlock Text="Notifications" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -112,10 +254,10 @@
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280" Margin="0,0,0,24"
-                            Height="44">
+                    <Button x:Name="SettingsButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,24"
+                            Click="SettingsButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Cog" Width="20" Height="20"/>
                             <TextBlock Text="Settings" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -126,315 +268,302 @@
                     <TextBlock Text="LIBRARY" FontSize="11" FontWeight="SemiBold"
                              Foreground="#9CA3AF" Margin="0,0,0,12"/>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280" Margin="0,0,0,4"
-                            Height="44">
+                    <Button x:Name="LocalFilesButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,4"
+                            Click="LocalFilesButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="FolderMusic" Width="20" Height="20"/>
                             <TextBlock Text="Local files" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280" Margin="0,0,0,4"
-                            Height="44">
+                    <Button x:Name="FavoriteButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Margin="0,0,0,4"
+                            Click="FavoriteButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Heart" Width="20" Height="20"/>
                             <TextBlock Text="Favorite" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
-                    <Button Style="{StaticResource MaterialDesignFlatButton}"
-                            HorizontalContentAlignment="Left" Padding="12,10"
-                            Foreground="#6B7280"
-                            Height="44">
+                    <Button x:Name="FoldersButton"
+                            Style="{StaticResource InactiveMenuButtonStyle}"
+                            Click="FoldersButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Folder" Width="20" Height="20"/>
-                            <TextBlock Text="Folders" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="PlayLists" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
             </Border>
 
-            <!-- Main Content -->
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"
-                        HorizontalScrollBarVisibility="Disabled">
-                <views:LibraryView x:Name="LibraryViewControl"/>
+            <!--  Main Content - Apply CustomScrollViewer -->
+            <ScrollViewer x:Name="LibraryScrollViewer" 
+                          Grid.Column="1" 
+                          Style="{StaticResource CustomScrollViewer}"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <!-- Content sẽ được set từ code-behind -->
             </ScrollViewer>
 
             <!-- Right Sidebar -->
-            <Border Grid.Column="2" Background="White" Padding="24">
+            <Border Grid.Column="2" Background="White" Padding="24,24,16,24">
                 <materialDesign:ElevationAssist.Elevation>Dp2</materialDesign:ElevationAssist.Elevation>
 
-                <StackPanel>
-                    <!-- Your Playlists Section -->
-                    <Grid Margin="0,0,0,20">
-                        <TextBlock Text="Your playlists" FontSize="18" FontWeight="Bold"/>
-                        <Button Style="{StaticResource MaterialDesignFlatButton}"
-                              HorizontalAlignment="Right" Foreground="#8B5CF6"
-                              Content="See all →" Padding="8,4"/>
-                    </Grid>
+                <!--  Wrap trong ScrollViewer -->
+                <ScrollViewer Style="{StaticResource CustomScrollViewer}"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,8,0">
+                    <StackPanel>
+                        <!-- Visualizer Section -->
+                        <Border x:Name="VisualizerContainer" 
+                            Height="250" 
+                            Margin="0,0,0,24"
+                            Background="#FAFAFA"
+                            CornerRadius="12"
+                            BorderBrush="#E5E7EB"
+                            BorderThickness="1">
+                            <!-- VisualizerView sẽ được add từ code-behind -->
+                        </Border>
 
-                    <!-- Playlist Items -->
-                    <Border Background="{StaticResource PurpleGradient}"
-                          CornerRadius="12" Padding="16" Margin="0,0,0,12" Cursor="Hand">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                                   To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                   To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                                   To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                   To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.ExitActions>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <Border.RenderTransform>
-                            <ScaleTransform CenterX="0.5" CenterY="0.5"/>
-                        </Border.RenderTransform>
-                        <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
-                        <Grid>
-                            <!-- Dark overlay for better text contrast -->
-                            <Border Background="#1A000000" CornerRadius="12"/>
-                            <StackPanel>
-                                <Ellipse Width="48" Height="48" Fill="White" Opacity="0.3"
-                                       HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                                <TextBlock Text="Favorite songs" Foreground="#FFFFFF"
-                                         FontWeight="SemiBold" FontSize="15"/>
-                                <TextBlock Text="Playlist, Margaret" Foreground="#EDEDED"
-                                         FontSize="12" Margin="0,4,0,0"/>
-                                <TextBlock Text="2025" Foreground="#C9C9C9"
-                                         FontSize="11" Margin="0,8,0,0"/>
-                            </StackPanel>
+                        <!-- Your Playlists Section -->
+                        <Grid Margin="0,0,0,20">
+                            <TextBlock Text="My Collections" FontSize="18" FontWeight="Bold"/>
                         </Grid>
-                    </Border>
 
-                    <Border Background="{StaticResource BlueGradient}"
-                          CornerRadius="12" Padding="16" Margin="0,0,0,12" Cursor="Hand">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                        <!-- Playlist Cards  -->
+                        <Border Background="{StaticResource PurpleGradient}"
+                          CornerRadius="12" Padding="16" Margin="0,0,0,12" Cursor="Hand"
+                            MouseDown="PlaylistCard_Click">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
                                                                    To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
                                                                    To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
                                                                    To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
                                                                    To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.ExitActions>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <Border.RenderTransform>
-                            <ScaleTransform CenterX="0.5" CenterY="0.5"/>
-                        </Border.RenderTransform>
-                        <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
-                        <Grid>
-                            <Border Background="#1A000000" CornerRadius="12"/>
-                            <StackPanel>
-                                <Ellipse Width="48" Height="48" Fill="White" Opacity="0.3"
-                                       HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                                <TextBlock Text="Gym mode" Foreground="#FFFFFF"
-                                         FontWeight="SemiBold" FontSize="15"/>
-                                <TextBlock Text="Playlist, Margaret" Foreground="#EDEDED"
-                                         FontSize="12" Margin="0,4,0,0"/>
-                                <TextBlock Text="2025" Foreground="#C9C9C9"
-                                         FontSize="11" Margin="0,8,0,0"/>
-                            </StackPanel>
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Border.RenderTransform>
+                                <ScaleTransform CenterX="0.5" CenterY="0.5"/>
+                            </Border.RenderTransform>
+                            <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                            <Grid>
+                                <Border Background="{StaticResource PurpleGradient}" CornerRadius="12" Grid.ColumnSpan="2"/>
+                                <Border Background="#1A000000" CornerRadius="12"/>
+
+                                <materialDesign:PackIcon Kind="Folder"
+                                    Width="100" Height="100"
+                                    Foreground="White"
+                                    Opacity="0.15"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Grid.ColumnSpan="2"/>
+
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Grid.ColumnSpan="2">
+                                    <TextBlock Text="PlayLists Songs" Foreground="#FFFFFF"
+                                    FontWeight="SemiBold" FontSize="15"
+                                    TextAlignment="Center"/>
+                                    <TextBlock Text="Your loved tracks" Foreground="#EDEDED"
+                                    FontSize="11" TextAlignment="Center"/>
+                                    <TextBlock Text="2025" Foreground="#C9C9C9"
+                                    FontSize="10" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Các playlist cards khác giữ nguyên... -->
+                        <Border Background="{StaticResource BlueGradient}"
+                        CornerRadius="12" Padding="16" Margin="0,0,0,12" Cursor="Hand"
+                        MouseDown="FavoriteCard_Click">
+
+                            <!--  Hiệu ứng hover phóng to -->
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="1.02" Duration="0:0:0.15">
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="1.02" Duration="0:0:0.15">
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="1.0" Duration="0:0:0.15">
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="1.0" Duration="0:0:0.15">
+                                                            <DoubleAnimation.EasingFunction>
+                                                                <QuadraticEase EasingMode="EaseOut"/>
+                                                            </DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+
+                            <Border.RenderTransform>
+                                <ScaleTransform CenterX="0.5" CenterY="0.5"/>
+                            </Border.RenderTransform>
+                            <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+
+                            <Grid>
+                                <Border Background="{StaticResource BlueGradient}" CornerRadius="12" Grid.ColumnSpan="2"/>
+                                <Border Background="#1A000000" CornerRadius="12"/>
+
+                                <materialDesign:PackIcon Kind="Heart"
+                                 Width="100" Height="100"
+                                 Foreground="White"
+                                 Opacity="0.15"
+                                 VerticalAlignment="Center"
+                                 HorizontalAlignment="Center"
+                                 Grid.ColumnSpan="2"/>
+
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Grid.ColumnSpan="2">
+                                    <TextBlock Text="Favorite Songs" Foreground="#FFFFFF"
+                                    FontWeight="SemiBold" FontSize="15"
+                                    TextAlignment="Center"/>
+                                    <TextBlock Text="Your loved tracks" Foreground="#EDEDED"
+                                    FontSize="11" TextAlignment="Center"/>
+                                    <TextBlock Text="2025" Foreground="#C9C9C9"
+                                    FontSize="10" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+
+                        <!-- Recently Played Section -->
+                        <Grid Margin="0,0,0,16">
+                            <TextBlock Text="Recently Played Tracks" FontSize="18" FontWeight="Bold"/>
                         </Grid>
-                    </Border>
 
-                    <Border Background="{StaticResource PinkGradient}"
-                          CornerRadius="12" Padding="16" Margin="0,0,0,24" Cursor="Hand">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                                   To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                   To="1.02" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                                                   To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                   To="1.0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <QuadraticEase EasingMode="EaseOut"/>
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.ExitActions>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <Border.RenderTransform>
-                            <ScaleTransform CenterX="0.5" CenterY="0.5"/>
-                        </Border.RenderTransform>
-                        <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
-                        <Grid>
-                            <Border Background="#1A000000" CornerRadius="12"/>
-                            <StackPanel>
-                                <Ellipse Width="48" Height="48" Fill="White" Opacity="0.3"
-                                       HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                                <TextBlock Text="Night vibe" Foreground="#FFFFFF"
-                                         FontWeight="SemiBold" FontSize="15"/>
-                                <TextBlock Text="Playlist, Margaret" Foreground="#EDEDED"
-                                         FontSize="12" Margin="0,4,0,0"/>
-                                <TextBlock Text="2024" Foreground="#C9C9C9"
-                                         FontSize="11" Margin="0,8,0,0"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                        <!-- Recently Played Items -->
+                        <ItemsControl x:Name="RecentlyPlayedList"
+                                  ItemsSource="{Binding RecentSongs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="0,8" Cursor="Hand">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
 
-                    <!-- Recently Played Section -->
-                    <Grid Margin="0,0,0,16">
-                        <TextBlock Text="Recently played" FontSize="18" FontWeight="Bold"/>
-                        <Button Style="{StaticResource MaterialDesignFlatButton}"
-                              HorizontalAlignment="Right" Foreground="#8B5CF6"
-                              Content="See all →" Padding="8,4"/>
-                    </Grid>
-
-                    <!-- Recently Played Items (using mock data) -->
-                    <ItemsControl x:Name="RecentlyPlayedList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Padding="0,8" Cursor="Hand">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <Border Grid.Column="0" Width="48" Height="48"
+                                            <Border Grid.Column="0" Width="48" Height="48"
                                               Background="#E0E7FF" CornerRadius="8">
-                                            <materialDesign:PackIcon Kind="Music"
+                                                <materialDesign:PackIcon Kind="Music"
                                                                    Foreground="#8B5CF6"
                                                                    Width="24" Height="24"
                                                                    HorizontalAlignment="Center"
                                                                    VerticalAlignment="Center"/>
-                                        </Border>
+                                            </Border>
 
-                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding Artist}" Foreground="#6B7280"
+                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Artist}" Foreground="#6B7280"
                                                      FontSize="12" Margin="0,2,0,0"/>
-                                        </StackPanel>
+                                            </StackPanel>
 
-                                        <Button Grid.Column="2"
+                                            <Button Grid.Column="2"
                                               Style="{StaticResource MaterialDesignIconButton}"
-                                              Width="32" Height="32">
-                                            <materialDesign:PackIcon Kind="Play" Width="16" Height="16"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                                              Width="32" Height="32"
+                                              Command="{Binding DataContext.PlaySongCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              CommandParameter="{Binding}">
+                                                <materialDesign:PackIcon Kind="Play" Width="16" Height="16"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 
-        <!-- Mini Player (Bottom) - Replaced with PlayerView -->
-        <!-- Ẩn PlayerView khi chưa có bài hát (CurrentSong = null) -->
+        <!-- Mini Player (Bottom) -->
         <Border Grid.Row="1" 
                 Background="White" 
                 Height="90"
                 BorderThickness="0,1,0,0" 
                 BorderBrush="#E5E7EB"
                 x:Name="PlayerViewBorder">
-            <materialDesign:ElevationAssist.Elevation>Dp4</materialDesign:ElevationAssist.Elevation>
-
-            <!-- Sử dụng PlayerView thay vì hardcoded mini player -->
-            <views:PlayerView x:Name="PlayerViewControl"/>
+            <!-- Content sẽ được set từ code-behind -->
         </Border>
+
+        <!-- NowPlaying Fullscreen Overlay -->
+        <Grid x:Name="NowPlayingOverlay"
+              Grid.RowSpan="2"
+              Panel.ZIndex="999"
+              Background="#F5F6FA"
+              Visibility="Collapsed"
+              RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="OverlayTransform" Y="1000"/>
+            </Grid.RenderTransform>
+
+            <!-- NowPlayingView content will be added from code-behind -->
+        </Grid>
     </Grid>
 </Window>
