@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -38,7 +38,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             _random = new Random();
             BarHeights = new ObservableCollection<int>();
 
-            // 32 cột visualizer
+            // 32 cá»t visualizer
             for (int i = 0; i < 32; i++)
             {
                 BarHeights.Add(0);
@@ -51,7 +51,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             };
             _timer.Tick += (s, e) => UpdateBars();
 
-            //  Subscribe to audio player events để biết khi nào đang phát
+            //  Subscribe to audio player events Äá» biáº¿t khi nÃ o Äang phÃ¡t
             if (_audioPlayerService != null)
             {
                 _audioPlayerService.PositionChanged += OnAudioPositionChanged;
@@ -73,7 +73,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             if (_timer.IsEnabled)
             {
                 _timer.Stop();
-                // Reset về 0
+                // Reset vá» 0
                 for (int i = 0; i < BarHeights.Count; i++)
                     BarHeights[i] = 0;
             }
@@ -81,7 +81,7 @@ namespace Group03.MusicPlayerApp.ViewModels
 
         private void OnAudioPositionChanged(object sender, TimeSpan position)
         {
-            // Cập nhật trạng thái IsPlaying
+            // Cáº­p nháº­t tráº¡ng thÃ¡i IsPlaying
             if (_audioPlayerService != null)
             {
                 IsPlaying = _audioPlayerService.IsPlaying;
@@ -98,26 +98,26 @@ namespace Group03.MusicPlayerApp.ViewModels
 
                 if (fftData != null && fftData.Length > 0)
                 {
-                    // ✅ NEW APPROACH: Map theo dải tần số rõ ràng hơn
-                    // FFT data: [0] = DC (bỏ qua), [1-256] = bass to treble
+                    // â NEW APPROACH: Map theo dáº£i táº§n sá» rÃµ rÃ ng hÆ¡n
+                    // FFT data: [0] = DC (bá» qua), [1-256] = bass to treble
 
                     for (int i = 0; i < BarHeights.Count; i++)
                     {
-                        // ✅ Cải thiện: Spread frequency range đều hơn
-                        // Sử dụng exponential scale để bass (20-250Hz) và treble (2-20kHz) đều hiện
+                        // â Cáº£i thiá»n: Spread frequency range Äá»u hÆ¡n
+                        // Sá»­ dá»¥ng exponential scale Äá» bass (20-250Hz) vÃ  treble (2-20kHz) Äá»u hiá»n
 
                         // Calculate frequency bin index
-                        // Use power curve: y = x^2 để bass chiếm nhiều bars hơn
+                        // Use power curve: y = x^2 Äá» bass chiáº¿m nhiá»u bars hÆ¡n
                         float normalizedPosition = (float)i / (BarHeights.Count - 1); // 0.0 to 1.0
 
-                        // ✅ Quadratic mapping: bass nhiều bars, treble ít bars
+                        // â Quadratic mapping: bass nhiá»u bars, treble Ã­t bars
                         float mappedPosition = (float)Math.Pow(normalizedPosition, 1.8);
 
                         // Map to FFT index (skip DC offset at index 0)
                         int fftIndex = (int)(mappedPosition * (fftData.Length / 2 - 1)) + 1;
                         fftIndex = Math.Clamp(fftIndex, 1, fftData.Length / 2 - 1);
 
-                        // ✅ Average nearby bins để smooth hơn (giảm noise)
+                        // â Average nearby bins Äá» smooth hÆ¡n (giáº£m noise)
                         float fftValue = 0;
                         int avgRange = 3; // Average 3 bins
                         int avgCount = 0;
@@ -133,20 +133,20 @@ namespace Group03.MusicPlayerApp.ViewModels
                         }
                         fftValue /= avgCount;
 
-                        // ✅ Scaling: Adjust multiplier để bars đủ cao
+                        // â Scaling: Adjust multiplier Äá» bars Äá»§ cao
                         // FFT values are very small (0.0001 - 0.01 typically)
-                        int barHeight = (int)(fftValue * 1200); // Tăng từ 800 lên 1200
+                        int barHeight = (int)(fftValue * 1200); // TÄng tá»« 800 lÃªn 1200
 
-                        // ✅ Dynamic range: Minimum height khi có âm thanh
+                        // â Dynamic range: Minimum height khi cÃ³ Ã¢m thanh
                         if (barHeight > 0)
                         {
-                            barHeight = Math.Max(10, barHeight); // Min 10px khi có sound
+                            barHeight = Math.Max(10, barHeight); // Min 10px khi cÃ³ sound
                         }
 
                         // Clamp to reasonable range
                         barHeight = Math.Clamp(barHeight, 0, 150);
 
-                        // ✅ Smoother transition: blend 70% old, 30% new
+                        // â Smoother transition: blend 70% old, 30% new
                         int currentHeight = BarHeights[i];
                         int smoothHeight = (int)(currentHeight * 0.7 + barHeight * 0.3);
 
@@ -155,7 +155,7 @@ namespace Group03.MusicPlayerApp.ViewModels
                 }
                 else
                 {
-                    // Fallback: MOCK MODE nếu FFT data rỗng
+                    // Fallback: MOCK MODE náº¿u FFT data rá»ng
                     for (int i = 0; i < BarHeights.Count; i++)
                     {
                         int newBarHeight = _random.Next(10, 100);
@@ -165,12 +165,12 @@ namespace Group03.MusicPlayerApp.ViewModels
             }
             else
             {
-                // Không phát nhạc: giảm dần về 0 (smooth fade out)
+                // KhÃ´ng phÃ¡t nháº¡c: giáº£m dáº§n vá» 0 (smooth fade out)
                 for (int i = 0; i < BarHeights.Count; i++)
                 {
                     if (BarHeights[i] > 0)
                     {
-                        // Giảm 10 pixel mỗi frame (smooth fade)
+                        // Giáº£m 10 pixel má»i frame (smooth fade)
                         BarHeights[i] = Math.Max(0, BarHeights[i] - 10);
                     }
                 }
