@@ -29,7 +29,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// WPF tự động subscribe để cập nhật UI.
         /// </summary>
         public event PropertyChangedEventHandler PropertyChanged;
-        
+
         /// <summary>
         /// Gọi event PropertyChanged.
         /// Dùng [CallerMemberName] để tự động lấy tên property gọi method này.
@@ -39,7 +39,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
-        
+
         /// <summary>
         /// Helper method để set property và tự động phát PropertyChanged nếu giá trị thay đổi.
         /// </summary>
@@ -55,7 +55,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             {
                 return false; // Không thay đổi
             }
-            
+
             storage = value;
             OnPropertyChanged(propertyName);
             return true;

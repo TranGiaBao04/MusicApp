@@ -15,7 +15,7 @@ namespace Group03.MusicPlayerApp
     public partial class App : Application
     {
         private ServiceProvider? _serviceProvider;
-        
+
         /// <summary>
         /// Được gọi khi ứng dụng khởi động.
         /// Cấu hình DI container và hiển thị MainWindow.
@@ -26,8 +26,10 @@ namespace Group03.MusicPlayerApp
 
             // ==================== CONFIGURATION SETUP ====================
             // Đọc cấu hình từ appsettings.json, appsettings.Development.json, và appsettings.Local.json
+            // WPF app: appsettings.json phải nằm trong output directory (bin/Debug/net9.0-windows/)
+            var basePath = AppDomain.CurrentDomain.BaseDirectory; // Thư mục executable
             var configuration = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
+                .SetBasePath(basePath)
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
                 .AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true)
                 .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true) // Đọc Local nếu có
@@ -36,50 +38,115 @@ namespace Group03.MusicPlayerApp
 
             var services = new ServiceCollection();
 
-            // ==================== DATABASE CONTEXT (COMMENTED OUT FOR TESTING) ====================
-            // Comment out phần này khi test không cần database
-            /*
+            // ==================== DATABASE CONTEXT ====================
+            // BẬT DATABASE: Bỏ comment để kết nối SQL Server
             services.AddDbContext<MusicPlayerDbContext>(options =>
-                options.UseSqlServer(
-                    configuration.GetConnectionString("MusicPlayerDb") 
-                    ?? throw new InvalidOperationException("Connection string 'MusicPlayerDb' not found.")
-                )
-            );
-            */
+  options.UseSqlServer(
+      configuration.GetConnectionString("MusicPlayerDb")
+        ?? throw new InvalidOperationException("Connection string 'MusicPlayerDb' not found.")
+              )
+  );
 
             // ==================== SERVICES ====================
-            // ===== TEST MODE: DÙNG MOCK SERVICES THAY VÌ REAL SERVICES =====
+            // CHUYỂN SANG REAL SERVICES (không dùng Mock nữa)
             services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
-            services.AddSingleton<ILibraryService, MockLibraryService>(); // Mock - không cần DB
+            services.AddSingleton<ILibraryService, LibraryService>();
             services.AddSingleton<IPlaybackLogicService, PlaybackLogicService>();
-            services.AddSingleton<IAnalyticsService, MockAnalyticsService>(); // Mock - không cần DB
-            // ===============================================================
+            services.AddSingleton<IAnalyticsService, AnalyticsService>();
+            services.AddSingleton<IFavoriteService, FavoriteService>();
+            services.AddSingleton<ISettingsService, SettingsService>();
 
             // ==================== VIEWMODELS ====================
-            services.AddTransient<PlayerViewModel>();
+            services.AddSingleton<PlayerViewModel>();
             services.AddTransient<PlayerView>();
-            services.AddTransient<LibraryViewModel>();
-            services.AddTransient<PlaylistViewModel>();  // ← Thêm PlaylistViewModel
-            // services.AddTransient<VisualizerViewModel>();
+            services.AddSingleton<LibraryViewModel>();
+            services.AddSingleton<PlaylistViewModel>();
+            services.AddSingleton<FavoriteViewModel>(); // ✅ THÊM FavoriteViewModel
+            services.AddSingleton<SettingsViewModel>(); // ✅ THÊM SettingsViewModel
+            services.AddTransient<LibraryView>();
+            services.AddTransient<PlaylistView>();
+            services.AddTransient<FavoriteView>(); // ✅ THÊM FavoriteView
+            services.AddTransient<SettingsView>(); // ✅ THÊM SettingsView
+            services.AddTransient<VisualizerViewModel>();
+            services.AddTransient<RecentlyPlayedViewModel>(); // ← THÊM
 
             // MainWindow (Singleton)
             services.AddSingleton<MainWindow>();
 
             _serviceProvider = services.BuildServiceProvider();
 
-            // ==================== APPLY EF CORE MIGRATIONS (COMMENTED OUT) ====================
-            // Comment out phần này khi test không cần database
-            /*
-            using (var scope = _serviceProvider.CreateScope())
+            // ==================== APPLY EF CORE MIGRATIONS ====================
+            // BẬT AUTO-MIGRATION: Database sẽ tự động tạo khi app chạy
+            try
             {
-                var db = scope.ServiceProvider.GetRequiredService<MusicPlayerDbContext>();
-                db.Database.Migrate();
+                using (var scope = _serviceProvider.CreateScope())
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<MusicPlayerDbContext>();
+
+                    // Log connection string để debug
+                    var connString = configuration.GetConnectionString("MusicPlayerDb");
+                    System.Diagnostics.Debug.WriteLine($"[DEBUG] Connection String: {connString}");
+
+                    // Test connection
+                    bool canConnect = db.Database.CanConnect();
+                    System.Diagnostics.Debug.WriteLine($"[DEBUG] Can Connect: {canConnect}");
+
+                    // Apply migrations
+                    db.Database.Migrate();
+                    System.Diagnostics.Debug.WriteLine("[DEBUG] Migration completed successfully!");
+
+                    // ✅ ĐÃ TẮT MessageBox - chỉ ghi log vào Debug Output
+                    // MessageBox chỉ hiện khi có lỗi (ở catch block bên dưới)
+                }
             }
-            */
+            catch (Exception ex)
+            {
+                MessageBox.Show($"ERROR creating database:\n\n{ex.Message}\n\nInner Exception:\n{ex.InnerException?.Message}",
+                   "Database Error",
+                   MessageBoxButton.OK,
+               MessageBoxImage.Error);
+                throw;
+            }
 
             // ==================== SHOW MAIN WINDOW ====================
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+
+            // ✅ FIX: Subscribe to Loaded event để load settings SAU KHI window hiển thị
+            mainWindow.Loaded += async (s, args) =>
+            {
+                await LoadAndApplySettingsAsync();
+            };
+
             mainWindow.Show();
+        }
+
+        /// <summary>
+        /// ✅ FIX: Load và apply settings sau khi MainWindow đã được hiển thị
+        /// </summary>
+        private async Task LoadAndApplySettingsAsync()
+        {
+            try
+            {
+                using (var scope = _serviceProvider.CreateScope())
+                {
+                    var settingsService = scope.ServiceProvider.GetRequiredService<ISettingsService>();
+
+                    // Load settings từ database (async)
+                    var settings = await settingsService.LoadSettingsAsync();
+
+                    // Apply settings ngay lập tức (bây giờ UI thread đã sẵn sàng)
+                    settingsService.ApplyTheme(settings.Theme);
+                    settingsService.ApplyLanguage(settings.Language);
+                    settingsService.ApplyFontSize(settings.FontSize);
+
+                    System.Diagnostics.Debug.WriteLine($"[App] Settings loaded and applied - Theme: {settings.Theme}, FontSize: {settings.FontSize}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[App] ERROR loading settings: {ex.Message}");
+                // Không crash app nếu settings lỗi, dùng mặc định
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)

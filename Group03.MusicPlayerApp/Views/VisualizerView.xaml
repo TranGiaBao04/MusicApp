@@ -1,0 +1,160 @@
+﻿<UserControl x:Class="Group03.MusicPlayerApp.Views.VisualizerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:Group03.MusicPlayerApp.Views"
+             xmlns:converters="clr-namespace:Group03.MusicPlayerApp.Converters"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="320"
+             Background="Transparent">
+
+    <!-- ==================== RESOURCES ==================== -->
+    <UserControl.Resources>
+        <!-- Gradient Brush cho các thanh visualizer (PURPLE - giống PlayerView) -->
+        <LinearGradientBrush x:Key="VisualizerGradient" StartPoint="0,1" EndPoint="0,0">
+            <GradientStop Color="#A78BFA" Offset="0"/>
+            <GradientStop Color="#818CF8" Offset="0.5"/>
+            <GradientStop Color="#6366F1" Offset="1"/>
+        </LinearGradientBrush>
+    </UserControl.Resources>
+
+    <!-- ==================== MAIN LAYOUT ==================== -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Header -->
+            <RowDefinition Height="*"/>
+            <!-- Visualizer -->
+            <RowDefinition Height="Auto"/>
+            <!-- Footer (status only) -->
+        </Grid.RowDefinitions>
+
+        <!-- ==================== HEADER ==================== -->
+        <Border Grid.Row="0" 
+                Background="White" 
+                Padding="20,16"
+                BorderThickness="0,0,0,1"
+                BorderBrush="#E5E7EB">
+            <StackPanel>
+                <TextBlock Text="Audio Visualizer" 
+                           FontSize="18" 
+                           FontWeight="Bold"
+                           Foreground="#111827"/>
+                <TextBlock Text="Real-time frequency visualization" 
+                           FontSize="12" 
+                           Foreground="#6B7280"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ==================== VISUALIZER BARS ==================== -->
+        <Border Grid.Row="1" 
+                Background="#FAFAFA"
+                Padding="20">
+            <ItemsControl ItemsSource="{Binding BarHeights}"
+                          VerticalAlignment="Bottom"
+                          HorizontalAlignment="Center">
+
+                <!-- ==================== ITEMS PANEL ==================== -->
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" 
+                                    VerticalAlignment="Bottom"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <!-- ==================== ITEM TEMPLATE ==================== -->
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="1,0">
+                            <Rectangle Width="8"
+                                       Height="{Binding .}"
+                                       Fill="{StaticResource VisualizerGradient}"
+                                       RadiusX="3"
+                                       RadiusY="3">
+                                <!-- Glow effect -->
+                                <Rectangle.Effect>
+                                    <DropShadowEffect Color="#A78BFA" 
+                                                      BlurRadius="8" 
+                                                      ShadowDepth="0" 
+                                                      Opacity="0.6"/>
+                                </Rectangle.Effect>
+
+                                <!-- Fade in animation khi load -->
+                                <Rectangle.Triggers>
+                                    <EventTrigger RoutedEvent="Rectangle.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 From="0" To="1"
+                                                                 Duration="0:0:0.5"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Rectangle.Triggers>
+                            </Rectangle>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- ==================== FOOTER (Status Only) ==================== -->
+        <Border Grid.Row="2" 
+                Background="White" 
+                Padding="20,12"
+                BorderThickness="0,1,0,0"
+                BorderBrush="#E5E7EB">
+            <!-- Status text only - no button -->
+            <StackPanel Orientation="Horizontal" 
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <!-- Status indicator dot -->
+                <Ellipse Width="8" Height="8" 
+                         Margin="0,0,8,0"
+                         VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="#9CA3AF"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                    <Setter Property="Fill">
+                                        <Setter.Value>
+                                            <LinearGradientBrush>
+                                                <GradientStop Color="#A78BFA" Offset="0"/>
+                                                <GradientStop Color="#818CF8" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+
+                <!-- Status text -->
+                <TextBlock VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="#6B7280">
+                    <Run Text="Status: "/>
+                    <Run FontWeight="SemiBold">
+                        <Run.Style>
+                            <Style TargetType="Run">
+                                <Setter Property="Text" Value="Stopped"/>
+                                <Setter Property="Foreground" Value="#6B7280"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <Setter Property="Text" Value="Playing"/>
+                                        <Setter Property="Foreground" Value="#8B5CF6"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Run.Style>
+                    </Run>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

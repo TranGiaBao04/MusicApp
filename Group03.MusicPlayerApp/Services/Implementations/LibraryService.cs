@@ -28,74 +28,240 @@ namespace Group03.MusicPlayerApp.Services.Implementations
     public class LibraryService : ILibraryService
     {
         private readonly MusicPlayerDbContext _dbContext;
-        
+
         public LibraryService(MusicPlayerDbContext dbContext)
         {
             _dbContext = dbContext;
         }
-        
+
         // ==================== LIBRARY MANAGEMENT ====================
-        
-        public async Task<List<Song>> ImportSongsFromFolderAsync(string folderPath)
+
+        public async Task<List<Song>> ImportSongsFromFolderAsync(
+  string folderPath,
+   IProgress<(int current, int total, string fileName)> progress = null,
+  System.Threading.CancellationToken cancellationToken = default)
         {
-            // TODO: Implement import logic
-            // 1. Dùng Directory.GetFiles(folderPath, "*.mp3", SearchOption.AllDirectories)
-            // 2. Với mỗi file:
-            //    - TagLib.File.Create(file) để đọc metadata
-            //    - Tạo Song object
-            //    - Map Song → SongEntity bằng EntityModelMapper
-            //    - Add vào DbContext
-            // 3. SaveChangesAsync()
-            // 4. Trả về danh sách Song đã import
-            
             var songs = new List<Song>();
-            var files = Directory.GetFiles(folderPath, "*.mp3", SearchOption.AllDirectories);
-            
-            foreach (var file in files)
+
+            try
             {
+                // Kiểm tra folder có tồn tại không
+                if (!Directory.Exists(folderPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ERROR] Folder không tồn tại: {folderPath}");
+                    throw new DirectoryNotFoundException($"Folder không tồn tại: {folderPath}");
+                }
+
+                var files = Directory.GetFiles(folderPath, "*.mp3", SearchOption.AllDirectories);
+                int total = files.Length;
+                int current = 0;
+
+                System.Diagnostics.Debug.WriteLine($"[INFO] Tìm thấy {total} file MP3 trong {folderPath}");
+
+                // Báo cáo bắt đầu
+                progress?.Report((0, total, "Starting import..."));
+
+                // Tạo thư mục Covers nếu chưa có
+                var coversFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Covers");
+                if (!Directory.Exists(coversFolder))
+                {
+                    Directory.CreateDirectory(coversFolder);
+                    System.Diagnostics.Debug.WriteLine($"[INFO] Đã tạo thư mục Covers: {coversFolder}");
+                }
+
+                foreach (var file in files)
+                {
+                    // Kiểm tra cancel
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        System.Diagnostics.Debug.WriteLine("[INFO] Import bị hủy bởi user");
+                        break;
+                    }
+
+                    current++;
+
+                    try
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[INFO] Đang xử lý file: {file}");
+
+                        // ✅ KIỂM TRA TRÙNG LẶP: File đã tồn tại trong database chưa?
+                        var existingSong = await _dbContext.Songs
+                              .FirstOrDefaultAsync(s => s.FilePath == file, cancellationToken);
+
+                        if (existingSong != null)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[SKIP] File đã tồn tại trong database: {file}");
+                            progress?.Report((current, total, $"SKIPPED: {Path.GetFileName(file)} (already exists)"));
+                            continue; // Bỏ qua file này
+                        }
+
+                        var tagFile = TagLib.File.Create(file);
+                        var song = new Song
+                        {
+                            Title = tagFile.Tag.Title ?? Path.GetFileNameWithoutExtension(file),
+                            Artist = tagFile.Tag.FirstPerformer ?? "Unknown Artist",
+                            Album = tagFile.Tag.Album ?? "Unknown Album",
+                            Duration = tagFile.Properties.Duration,
+                            FilePath = file,
+                            DateAdded = DateTime.Now,
+                            CoverArtPath = string.Empty // ← ĐẶT MẶC ĐỊNH LÀ EMPTY STRING
+                        };
+
+                        // ✅ EXTRACT COVER ART
+                        try
+                        {
+                            var pictures = tagFile.Tag.Pictures;
+                            if (pictures != null && pictures.Length > 0)
+                            {
+                                var picture = pictures[0];
+                                var coverFileName = $"{Guid.NewGuid()}.jpg";
+                                var coverPath = Path.Combine(coversFolder, coverFileName);
+
+                                // Lưu ảnh vào thư mục Covers
+                                File.WriteAllBytes(coverPath, picture.Data.Data);
+
+                                // Set đường dẫn (ghi đè lên empty string)
+                                song.CoverArtPath = coverPath;
+                            }
+                        }
+                        catch (Exception coverEx)
+                        {
+                            // Không crash nếu không lấy được cover art
+                            System.Diagnostics.Debug.WriteLine($"[WARN] Cover art error for {file}: {coverEx.Message}");
+                        }
+
+                        // ✅ TỰ ĐỘNG TÌM VÀ LOAD FILE .LRC
+                        try
+                        {
+                            // Tìm file .lrc cùng tên với mp3
+                            var lrcPath = Path.ChangeExtension(file, ".lrc");
+
+                            if (File.Exists(lrcPath))
+                            {
+                                // ✅ DETECT ENCODING TỰ ĐỘNG
+                                var detectedEncoding = DetectFileEncoding(lrcPath);
+                                System.Diagnostics.Debug.WriteLine($"[INFO] Detected encoding: {detectedEncoding.EncodingName} for {lrcPath}");
+
+                                // Đọc file với encoding đã detect
+                                var lrcContent = await File.ReadAllTextAsync(lrcPath, detectedEncoding, cancellationToken);
+
+                                if (!string.IsNullOrWhiteSpace(lrcContent))
+                                {
+                                    song.Lyrics = lrcContent;
+                                    song.LyricsPath = lrcPath;
+                                    System.Diagnostics.Debug.WriteLine($"[SUCCESS] Loaded lyrics from: {lrcPath}");
+                                }
+                                else
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics file is empty: {lrcPath}");
+                                }
+                            }
+                            else
+                            {
+                                System.Diagnostics.Debug.WriteLine($"[INFO] No .lrc file found for: {file}");
+                            }
+                        }
+                        catch (Exception lrcEx)
+                        {
+                            // Không crash nếu không load được lyrics
+                            System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics loading error for {file}: {lrcEx.Message}");
+                        }
+
+                        // Map và lưu vào database
+                        var entity = EntityModelMapper.ToEntity(song);
+                        _dbContext.Songs.Add(entity);
+                        songs.Add(song);
+
+                        System.Diagnostics.Debug.WriteLine($"[SUCCESS] Đã thêm: {song.Title} - {song.Artist}");
+
+                        // Báo cáo tiến độ
+                        progress?.Report((current, total, Path.GetFileName(file)));
+                    }
+                    catch (TagLib.CorruptFileException corruptEx)
+                    {
+                        var errorMsg = $"{Path.GetFileName(file)} - File bị hỏng";
+                        System.Diagnostics.Debug.WriteLine($"[ERROR] {errorMsg}: {corruptEx.Message}");
+                        progress?.Report((current, total, $"ERROR: {errorMsg}"));
+                    }
+                    catch (TagLib.UnsupportedFormatException formatEx)
+                    {
+                        var errorMsg = $"{Path.GetFileName(file)} - Format không hỗ trợ";
+                        System.Diagnostics.Debug.WriteLine($"[ERROR] {errorMsg}: {formatEx.Message}");
+                        progress?.Report((current, total, $"ERROR: {errorMsg}"));
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log lỗi nhưng tiếp tục import các file khác
+                        System.Diagnostics.Debug.WriteLine($"[ERROR] Error importing {file}: {ex.Message}");
+                        System.Diagnostics.Debug.WriteLine($"[ERROR] Stack trace: {ex.StackTrace}");
+
+                        // Báo cáo lỗi qua progress
+                        progress?.Report((current, total, $"ERROR: {Path.GetFileName(file)} - {ex.Message}"));
+                    }
+                }
+
+                // Save tất cả vào database
+                System.Diagnostics.Debug.WriteLine($"[INFO] Đang lưu {songs.Count} bài hát vào database...");
+
                 try
                 {
-                    var tagFile = TagLib.File.Create(file);
-                    var song = new Song
-                    {
-                        Title = tagFile.Tag.Title ?? Path.GetFileNameWithoutExtension(file),
-                        Artist = tagFile.Tag.FirstPerformer ?? "Unknown Artist",
-                        Album = tagFile.Tag.Album ?? "Unknown Album",
-                        Duration = tagFile.Properties.Duration,
-                        FilePath = file,
-                        DateAdded = DateTime.Now
-                    };
-                    
-                    // Map và lưu vào database
-                    var entity = EntityModelMapper.ToEntity(song);
-                    _dbContext.Songs.Add(entity);
-                    songs.Add(song);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                    System.Diagnostics.Debug.WriteLine($"[SUCCESS] Đã lưu thành công {songs.Count} bài hát!");
                 }
-                catch (Exception ex)
+                catch (DbUpdateException dbEx)
                 {
-                    // Log lỗi nhưng tiếp tục import các file khác
-                    System.Diagnostics.Debug.WriteLine($"Error importing {file}: {ex.Message}");
+                    // Lỗi khi save database (duplicate, constraint violation, etc.)
+                    System.Diagnostics.Debug.WriteLine($"[ERROR] Database save error: {dbEx.Message}");
+                    System.Diagnostics.Debug.WriteLine($"[ERROR] Inner exception: {dbEx.InnerException?.Message}");
+
+                    // Thông báo chi tiết cho user
+                    throw new InvalidOperationException(
+                          $"Không thể lưu vào database. Có thể do:\n" +
+                             $"1. File đã được import trước đó\n" +
+                          $"2. Đường dẫn file quá dài (> 450 ký tự)\n" +
+                         $"3. Lỗi kết nối database\n\n" +
+                      $"Chi tiết: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                  dbEx
+                     );
                 }
+
+                return songs;
             }
-            
-            await _dbContext.SaveChangesAsync();
-            return songs;
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[FATAL ERROR] Import failed: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[FATAL ERROR] Stack trace: {ex.StackTrace}");
+                throw;
+            }
         }
-        
+
         public async Task<List<Song>> GetAllSongsAsync()
         {
             var entities = await _dbContext.Songs.ToListAsync();
             return entities.Select(EntityModelMapper.ToModel).ToList();
         }
-        
+
         public async Task<List<Song>> SearchSongsAsync(string keyword)
         {
+            // ✅ CẢI THIỆN: Tìm kiếm linh hoạt hơn
+            if (string.IsNullOrWhiteSpace(keyword))
+            {
+                return await GetAllSongsAsync();
+            }
+
+            // Trim và lowercase để tìm kiếm không phân biệt hoa thường
+            var searchTerm = keyword.Trim().ToLower();
+
             var entities = await _dbContext.Songs
-                .Where(s => s.Title.Contains(keyword) || s.Artist.Contains(keyword))
-                .ToListAsync();
+    .Where(s =>
+  EF.Functions.Like(s.Title.ToLower(), $"%{searchTerm}%") ||
+       EF.Functions.Like(s.Artist.ToLower(), $"%{searchTerm}%") ||
+           EF.Functions.Like(s.Album.ToLower(), $"%{searchTerm}%"))
+           .ToListAsync();
+
             return entities.Select(EntityModelMapper.ToModel).ToList();
         }
-        
+
         public async Task DeleteSongAsync(int songId)
         {
             var entity = await _dbContext.Songs.FindAsync(songId);
@@ -105,153 +271,245 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                 await _dbContext.SaveChangesAsync();
             }
         }
-        
+
         // ==================== PLAYLIST MANAGEMENT ====================
-        
-        /// <summary>
-        /// Lấy tất cả playlist từ database kèm theo danh sách bài hát.
-        /// </summary>
+
         public async Task<List<Playlist>> GetAllPlaylistsAsync()
         {
-            // BƯỚC 1: Query database với EAGER LOADING
-            // .Include(p => p.Songs) = JOIN với bảng Songs qua bảng trung gian PlaylistSongs
-            // Nếu không Include → p.Songs sẽ null → EntityModelMapper.ToModel() crash
             var playlistEntities = await _dbContext.Playlists
-                .Include(p => p.Songs)  // ← QUAN TRỌNG: Load luôn Songs
-                .ToListAsync();
-            
-            // BƯỚC 2: Chuyển đổi Entity → Model
-            // PlaylistEntity không có INotifyPropertyChanged → không bind được với UI
-            // Playlist (Model) có INPC → UI tự động update khi data thay đổi
+                 .Include(p => p.Songs)
+            .ToListAsync();
+
             var playlists = playlistEntities
-                .Select(EntityModelMapper.ToModel)
-                .ToList();
-            
+           .Select(EntityModelMapper.ToModel)
+    .ToList();
+
             return playlists;
         }
-        
-        /// <summary>
-        /// Tạo playlist mới với tên cho trước.
-        /// </summary>
+
         public async Task<Playlist> CreatePlaylistAsync(string name)
         {
-            // BƯỚC 1: Tạo PlaylistEntity mới
             var playlistEntity = new Data.Entities.PlaylistEntity
             {
-                // Id không cần set → SQL Server tự tăng
                 Name = name,
-                Description = null,  // Mặc định null, user có thể sửa sau
+                Description = null,
                 CreatedDate = DateTime.Now,
-                Songs = new List<Data.Entities.SongEntity>()  // Collection rỗng
+                Songs = new List<Data.Entities.SongEntity>()
             };
-            
-            // BƯỚC 2: Add vào DbContext (chưa lưu vào DB)
-            // Lúc này entity ở state "Added" - chờ SaveChanges
+
             _dbContext.Playlists.Add(playlistEntity);
-            
-            // BƯỚC 3: Commit transaction - INSERT INTO database
-            // Sau lệnh này, playlistEntity.Id sẽ có giá trị (do SQL Server gen)
             await _dbContext.SaveChangesAsync();
-            
-            // BƯỚC 4: Chuyển Entity → Model và trả về
+
             return EntityModelMapper.ToModel(playlistEntity);
         }
-        
-        /// <summary>
-        /// Xóa playlist khỏi database.
-        /// </summary>
+
         public async Task DeletePlaylistAsync(int playlistId)
         {
-            // BƯỚC 1: Tìm playlist trong database
             var playlist = await _dbContext.Playlists.FindAsync(playlistId);
-            
+
             if (playlist == null)
             {
                 throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
             }
-            
-            // BƯỚC 2: Remove entity → track state = Deleted
+
             _dbContext.Playlists.Remove(playlist);
-            
-            // BƯỚC 3: Commit transaction
-            // DELETE FROM Playlists WHERE Id = @playlistId
-            // EF Core tự động xóa records trong PlaylistSongs (cascade delete)
             await _dbContext.SaveChangesAsync();
         }
-        
-        /// <summary>
-        /// Thêm bài hát vào playlist (Many-to-Many relationship).
-        /// </summary>
+
         public async Task AddSongToPlaylistAsync(int playlistId, Song song)
         {
-            // BƯỚC 1: Tìm playlist trong database
-            // .Include(p => p.Songs) → load collection Songs để kiểm tra + modify
+            // ✅ DEBUG LOG
+            System.Diagnostics.Debug.WriteLine(
+                 $"[LibraryService] AddSongToPlaylistAsync called - PlaylistId: {playlistId}, SongId: {song.Id}, SongTitle: '{song.Title}'");
+
             var playlist = await _dbContext.Playlists
-                .Include(p => p.Songs)
-                .FirstOrDefaultAsync(p => p.Id == playlistId);
-            
+                  .Include(p => p.Songs)
+             .FirstOrDefaultAsync(p => p.Id == playlistId);
+
             if (playlist == null)
             {
+                System.Diagnostics.Debug.WriteLine($"[LibraryService] ERROR: Playlist {playlistId} not found");
                 throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
             }
-            
-            // BƯỚC 2: Tìm SongEntity trong database
-            // Song (Model) → cần tìm SongEntity tương ứng trong DB
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Found playlist: '{playlist.Name}' with {playlist.Songs.Count} songs");
+
             var songEntity = await _dbContext.Songs.FindAsync(song.Id);
-            
+
             if (songEntity == null)
             {
-                throw new InvalidOperationException($"Bài hát với ID {song.Id} không tồn tại.");
+                System.Diagnostics.Debug.WriteLine($"[LibraryService] ERROR: Song {song.Id} not found in database");
+                throw new InvalidOperationException($"Bài hát với ID {song.Id} không tồn tại trong database. Title: '{song.Title}'");
             }
-            
-            // BƯỚC 3: Kiểm tra trùng lặp
-            // Nếu bài hát đã có trong playlist → không thêm nữa
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Found song entity: ID={songEntity.Id}, Title='{songEntity.Title}'");
+
             if (playlist.Songs.Any(s => s.Id == songEntity.Id))
             {
-                return; // Bài hát đã có rồi, không làm gì
-            }
-            
-            // BƯỚC 4: Thêm bài hát vào playlist
-            // EF Core tự động track relationship → INSERT vào PlaylistSongs
-            playlist.Songs.Add(songEntity);
-            
-            // BƯỚC 5: Commit transaction
-            // INSERT INTO PlaylistSongs (PlaylistId, SongId) VALUES (@playlistId, @songId)
-            await _dbContext.SaveChangesAsync();
-        }
-        
-        /// <summary>
-        /// Xóa bài hát khỏi playlist (chỉ xóa relationship, không xóa Song entity).
-        /// </summary>
-        public async Task RemoveSongFromPlaylistAsync(int playlistId, int songId)
-        {
-            // BƯỚC 1: Tìm playlist kèm Songs
-            var playlist = await _dbContext.Playlists
-                .Include(p => p.Songs)
-                .FirstOrDefaultAsync(p => p.Id == playlistId);
-            
-            if (playlist == null)
-            {
-                throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
-            }
-            
-            // BƯỚC 2: Tìm bài hát trong collection Songs của playlist
-            // ⚠️ QUAN TRỌNG: Tìm trong playlist.Songs, KHÔNG phải _dbContext.Songs
-            var songInPlaylist = playlist.Songs.FirstOrDefault(s => s.Id == songId);
-            
-            if (songInPlaylist == null)
-            {
-                // Bài hát không có trong playlist → không làm gì
+                System.Diagnostics.Debug.WriteLine($"[LibraryService] Song {songEntity.Id} already in playlist - skipping");
                 return;
             }
-            
-            // BƯỚC 3: Remove khỏi collection
-            // EF Core tự động track → DELETE FROM PlaylistSongs WHERE PlaylistId=? AND SongId=?
-            // ⚠️ KHÔNG xóa Song khỏi bảng Songs → Song vẫn còn trong thư viện
-            playlist.Songs.Remove(songInPlaylist);
-            
-            // BƯỚC 4: Commit transaction
+
+            playlist.Songs.Add(songEntity);
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Added song {songEntity.Id} to playlist {playlistId}. Saving changes...");
+
             await _dbContext.SaveChangesAsync();
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Successfully saved. Playlist now has {playlist.Songs.Count} songs");
         }
+
+        public async Task RemoveSongFromPlaylistAsync(int playlistId, int songId)
+        {
+            System.Diagnostics.Debug.WriteLine(
+      $"[LibraryService] RemoveSongFromPlaylistAsync called - PlaylistId: {playlistId}, SongId: {songId}");
+
+            var playlist = await _dbContext.Playlists
+               .Include(p => p.Songs)
+              .FirstOrDefaultAsync(p => p.Id == playlistId);
+
+            if (playlist == null)
+            {
+                System.Diagnostics.Debug.WriteLine($"[LibraryService] ERROR: Playlist {playlistId} not found");
+                throw new InvalidOperationException($"Playlist với ID {playlistId} không tồn tại.");
+            }
+
+            var songInPlaylist = playlist.Songs.FirstOrDefault(s => s.Id == songId);
+
+            if (songInPlaylist == null)
+            {
+                System.Diagnostics.Debug.WriteLine($"[LibraryService] Song {songId} not in playlist - nothing to remove");
+                return;
+            }
+
+            playlist.Songs.Remove(songInPlaylist);
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Removed song {songId} from playlist {playlistId}. Saving changes...");
+
+            await _dbContext.SaveChangesAsync();
+
+            System.Diagnostics.Debug.WriteLine($"[LibraryService] Successfully saved. Playlist now has {playlist.Songs.Count} songs");
+        }
+
+        // ==================== HELPER METHODS ====================
+
+        /// <summary>
+        /// Tự động phát hiện encoding của file text.
+     /// Ưu tiên: BOM → Heuristic analysis → UTF-8
+        /// </summary>
+        private System.Text.Encoding DetectFileEncoding(string filePath)
+   {
+        // Đọc 4 bytes đầu để check BOM (Byte Order Mark)
+ byte[] bom = new byte[4];
+            using (var file = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+            {
+           file.Read(bom, 0, 4);
+       }
+
+         // ✅ CHECK BOM (chính xác 100%)
+  // UTF-8 BOM: EF BB BF
+ if (bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF)
+  {
+ System.Diagnostics.Debug.WriteLine("[ENCODING] Detected UTF-8 with BOM");
+                return System.Text.Encoding.UTF8;
+ }
+
+     // UTF-16 LE BOM: FF FE
+            if (bom[0] == 0xFF && bom[1] == 0xFE)
+ {
+     System.Diagnostics.Debug.WriteLine("[ENCODING] Detected UTF-16 LE");
+                return System.Text.Encoding.Unicode;
     }
+
+   // UTF-16 BE BOM: FE FF
+         if (bom[0] == 0xFE && bom[1] == 0xFF)
+  {
+            System.Diagnostics.Debug.WriteLine("[ENCODING] Detected UTF-16 BE");
+    return System.Text.Encoding.BigEndianUnicode;
+            }
+
+            // UTF-32 LE BOM: FF FE 00 00
+            if (bom[0] == 0xFF && bom[1] == 0xFE && bom[2] == 0x00 && bom[3] == 0x00)
+  {
+    System.Diagnostics.Debug.WriteLine("[ENCODING] Detected UTF-32 LE");
+  return System.Text.Encoding.UTF32;
+        }
+
+    // ✅ KHÔNG CÓ BOM: Thử heuristic detection
+            // Đọc toàn bộ file để phân tích
+            byte[] buffer = File.ReadAllBytes(filePath);
+
+      // Thử UTF-8 trước (phổ biến nhất)
+   try
+    {
+         var utf8Text = System.Text.Encoding.UTF8.GetString(buffer);
+     
+          // Nếu decode UTF-8 OK và không có replacement char → UTF-8
+    if (!utf8Text.Contains("�"))
+     {
+ // Kiểm tra thêm: có ký tự tiếng Việt hợp lệ không?
+if (ContainsValidVietnamese(utf8Text))
+          {
+    System.Diagnostics.Debug.WriteLine("[ENCODING] Detected UTF-8 (no BOM, valid Vietnamese)");
+     return System.Text.Encoding.UTF8;
+           }
+            }
+      }
+     catch { }
+
+ // Thử Windows-1258 (Vietnamese ANSI)
+         try
+          {
+            var ansiText = System.Text.Encoding.GetEncoding(1258).GetString(buffer);
+        
+       if (ContainsValidVietnamese(ansiText) && !ansiText.Contains("�"))
+        {
+      System.Diagnostics.Debug.WriteLine("[ENCODING] Detected Windows-1258 (Vietnamese ANSI)");
+    return System.Text.Encoding.GetEncoding(1258);
+        }
+       }
+            catch { }
+
+            // Fallback: Default system encoding
+ System.Diagnostics.Debug.WriteLine("[ENCODING] Using Default system encoding");
+         return System.Text.Encoding.Default;
+        }
+
+        /// <summary>
+   /// Kiểm tra xem text có chứa ký tự tiếng Việt hợp lệ không
+        /// </summary>
+        private bool ContainsValidVietnamese(string text)
+        {
+          // Các ký tự tiếng Việt phổ biến (có dấu)
+            char[] vietnameseChars = new[] 
+ { 
+           'à', 'á', 'ả', 'ã', 'ạ', 'ă', 'ằ', 'ắ', 'ẳ', 'ẵ', 'ặ',
+                'â', 'ầ', 'ấ', 'ẩ', 'ẫ', 'ậ', 'đ', 'è', 'é', 'ẻ', 'ẽ', 'ẹ',
+ 'ê', 'ề', 'ế', 'ể', 'ễ', 'ệ', 'ì', 'í', 'ỉ', 'ĩ', 'ị',
+      'ò', 'ó', 'ỏ', 'õ', 'ọ', 'ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ',
+     'ơ', 'ờ', 'ớ', 'ở', 'ỡ', 'ợ', 'ù', 'ú', 'ủ', 'ũ', 'ụ',
+       'ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự', 'ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ',
+                // Uppercase
+ 'À', 'Á', 'Ả', 'Ã', 'Ạ', 'Ă', 'Ằ', 'Ắ', 'Ẳ', 'Ẵ', 'Ặ',
+    'Â', 'Ầ', 'Ấ', 'Ẩ', 'Ẫ', 'Ậ', 'Đ', 'È', 'É', 'Ẻ', 'Ẽ', 'Ẹ',
+            'Ê', 'Ề', 'Ế', 'Ể', 'Ễ', 'Ệ', 'Ì', 'Í', 'Ỉ', 'Ĩ', 'Ị',
+          'Ò', 'Ó', 'Ỏ', 'Õ', 'Ọ', 'Ô', 'Ồ', 'Ố', 'Ổ', 'Ỗ', 'Ộ',
+     'Ơ', 'Ờ', 'Ớ', 'Ở', 'Ỡ', 'Ợ', 'Ù', 'Ú', 'Ủ', 'Ũ', 'Ụ',
+     'Ư', 'Ừ', 'Ứ', 'Ử', 'Ữ', 'Ự', 'Ỳ', 'Ý', 'Ỷ', 'Ỹ', 'Ỵ'
+  };
+
+ // Nếu có ít nhất 3 ký tự tiếng Việt → valid
+     int count = 0;
+   foreach (char c in text)
+            {
+    if (vietnameseChars.Contains(c))
+           {
+      count++;
+      if (count >= 3) return true;
+        }
+  }
+
+return false;
+        }
+  }
 }

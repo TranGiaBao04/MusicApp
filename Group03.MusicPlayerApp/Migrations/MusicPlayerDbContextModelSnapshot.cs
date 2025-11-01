@@ -22,6 +22,82 @@ namespace Group03.MusicPlayerApp.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.AppSettingsEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AutoPlay")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AutoScanOnStartup")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("CrossfadeDuration")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DefaultMusicFolder")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<float>("DefaultVolume")
+                        .HasColumnType("real");
+
+                    b.Property<int>("FontSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SupportedFormats")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VisualizerColor")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("VisualizerSensitivity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VisualizerStyle")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AutoPlay = false,
+                            AutoScanOnStartup = false,
+                            CrossfadeDuration = 0,
+                            DefaultMusicFolder = "",
+                            DefaultVolume = 0.5f,
+                            FontSize = 14,
+                            Language = "vi-VN",
+                            LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            SupportedFormats = "mp3,flac,wav",
+                            Theme = "Dark",
+                            VisualizerColor = "#8B5CF6",
+                            VisualizerSensitivity = 50,
+                            VisualizerStyle = 0
+                        });
+                });
+
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.PlayHistoryEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -105,6 +181,16 @@ namespace Group03.MusicPlayerApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Lyrics")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LyricsPath")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("PlayCount")
                         .HasColumnType("int");
 
@@ -123,6 +209,65 @@ namespace Group03.MusicPlayerApp.Migrations
                     b.HasIndex("Title");
 
                     b.ToTable("Songs");
+                });
+
+            modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AvatarPath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TotalListeningHours")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalPlaylists")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalSongs")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserProfile");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AvatarPath = "",
+                            Bio = "Music lover 🎵",
+                            CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "Margaret",
+                            Email = "",
+                            LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            TotalListeningHours = 0,
+                            TotalPlaylists = 0,
+                            TotalSongs = 0
+                        });
                 });
 
             modelBuilder.Entity("PlaylistEntitySongEntity", b =>

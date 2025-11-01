@@ -46,6 +46,16 @@ namespace Group03.MusicPlayerApp.Data
         /// </summary>
         public DbSet<PlaylistEntity> Playlists { get; set; }
         
+        /// <summary>
+        /// Bảng UserProfile - thông tin profile người dùng (chỉ 1 record).
+        /// </summary>
+        public DbSet<UserProfileEntity> UserProfile { get; set; }
+        
+        /// <summary>
+        /// Bảng AppSettings - cài đặt ứng dụng (chỉ 1 record).
+        /// </summary>
+        public DbSet<AppSettingsEntity> AppSettings { get; set; }
+        
         // ==================== CONSTRUCTOR ====================
         
         /// <summary>
@@ -100,6 +110,36 @@ namespace Group03.MusicPlayerApp.Data
                 entity.HasMany(p => p.Songs)
                       .WithMany()
                       .UsingEntity(j => j.ToTable("PlaylistSongs")); // Tên bảng trung gian
+            });
+            
+            // ==================== USER PROFILE CONFIGURATION ====================
+            modelBuilder.Entity<UserProfileEntity>(entity =>
+            {
+                // Seed default profile data
+                entity.HasData(new UserProfileEntity
+                {
+                    Id = 1,
+                    DisplayName = "Margaret",
+                    Email = "",
+                    AvatarPath = "",
+                    Bio = "Music lover 🎵",
+                    CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                    LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                });
+            });
+        
+            // ==================== APP SETTINGS CONFIGURATION ====================
+            modelBuilder.Entity<AppSettingsEntity>(entity =>
+            {
+                // Seed default settings
+                entity.HasData(new AppSettingsEntity
+                {
+                    Id = 1,
+                    Theme = "Dark",
+                    Language = "vi-VN",
+                    DefaultVolume = 0.5f,
+                    LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                });
             });
         }
     }
