@@ -144,7 +144,12 @@ namespace Group03.MusicPlayerApp.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int>("UserProfileId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserProfileId");
 
                     b.ToTable("Playlists");
                 });
@@ -199,6 +204,9 @@ namespace Group03.MusicPlayerApp.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int>("UserProfileId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Artist");
@@ -207,6 +215,8 @@ namespace Group03.MusicPlayerApp.Migrations
                         .IsUnique();
 
                     b.HasIndex("Title");
+
+                    b.HasIndex("UserProfileId");
 
                     b.ToTable("Songs");
                 });
@@ -238,8 +248,18 @@ namespace Group03.MusicPlayerApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsLoggedIn")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLogin")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TotalListeningHours")
                         .HasColumnType("int");
@@ -249,6 +269,10 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.Property<int>("TotalSongs")
                         .HasColumnType("int");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -263,10 +287,13 @@ namespace Group03.MusicPlayerApp.Migrations
                             CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "Margaret",
                             Email = "",
+                            IsLoggedIn = false,
                             LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Password = "",
                             TotalListeningHours = 0,
                             TotalPlaylists = 0,
-                            TotalSongs = 0
+                            TotalSongs = 0,
+                            Username = "user"
                         });
                 });
 
@@ -296,6 +323,28 @@ namespace Group03.MusicPlayerApp.Migrations
                     b.Navigation("Song");
                 });
 
+            modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.PlaylistEntity", b =>
+                {
+                    b.HasOne("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", "UserProfile")
+                        .WithMany("Playlists")
+                        .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UserProfile");
+                });
+
+            modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.SongEntity", b =>
+                {
+                    b.HasOne("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", "UserProfile")
+                        .WithMany("Songs")
+                        .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UserProfile");
+                });
+
             modelBuilder.Entity("PlaylistEntitySongEntity", b =>
                 {
                     b.HasOne("Group03.MusicPlayerApp.Data.Entities.PlaylistEntity", null)
@@ -309,6 +358,13 @@ namespace Group03.MusicPlayerApp.Migrations
                         .HasForeignKey("SongsId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", b =>
+                {
+                    b.Navigation("Playlists");
+
+                    b.Navigation("Songs");
                 });
 #pragma warning restore 612, 618
         }

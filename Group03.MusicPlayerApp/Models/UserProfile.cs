@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 namespace Group03.MusicPlayerApp.Models
 {
     /// <summary>
-    /// Model cho User Profile - bind vào UI.
+    /// Model cho User Profile - bind vï¿½o UI.
     /// </summary>
     public class UserProfile : INotifyPropertyChanged
     {
@@ -14,7 +14,7 @@ namespace Group03.MusicPlayerApp.Models
         private string _avatarPath;
         private string _bio;
 
-        public int Id { get; set; } = 1;
+    public int Id { get; set; }
 
         public string DisplayName
         {

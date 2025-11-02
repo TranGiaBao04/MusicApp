@@ -87,6 +87,12 @@ namespace Group03.MusicPlayerApp.Data
                 
                 // FilePath phải unique (không cho import trùng file)
                 entity.HasIndex(e => e.FilePath).IsUnique();
+                
+                // Owner relationship: one UserProfile owns many Songs
+                entity.HasOne(s => s.UserProfile)
+                      .WithMany(u => u.Songs)
+                      .HasForeignKey(s => s.UserProfileId)
+                      .OnDelete(DeleteBehavior.Restrict); // tránh multiple cascade paths
             });
             
             // ==================== PLAY HISTORY CONFIGURATION ====================
@@ -110,6 +116,12 @@ namespace Group03.MusicPlayerApp.Data
                 entity.HasMany(p => p.Songs)
                       .WithMany()
                       .UsingEntity(j => j.ToTable("PlaylistSongs")); // Tên bảng trung gian
+                
+            // Owner relationship: one UserProfile owns many Playlists
+            entity.HasOne(p => p.UserProfile)
+                .WithMany(u => u.Playlists)
+                .HasForeignKey(p => p.UserProfileId)
+                .OnDelete(DeleteBehavior.Restrict); // tránh multiple cascade paths
             });
             
             // ==================== USER PROFILE CONFIGURATION ====================

@@ -27,6 +27,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         private readonly IFavoriteService _favoriteService;
         private readonly PlayerViewModel _playerViewModel;
         private readonly IPlaybackLogicService _playbackLogicService;
+        private readonly IAuthService _authService;
         private ObservableCollection<Song> _allSongs;
         private ObservableCollection<Song> _filteredSongs;
         private string _statusMessage;
@@ -75,6 +76,18 @@ namespace Group03.MusicPlayerApp.ViewModels
         {
             get => _statusMessage;
             set => SetProperty(ref _statusMessage, value);
+        }
+
+        /// <summary>
+        /// User greeting text for display
+        /// </summary>
+        public string UserGreeting
+        {
+            get
+            {
+                var currentUser = _authService?.CurrentUser;
+                return currentUser != null ? $"Hi {currentUser.DisplayName}" : "Hi Guest";
+            }
         }
 
 
@@ -135,12 +148,14 @@ namespace Group03.MusicPlayerApp.ViewModels
             ILibraryService libraryService,
             IFavoriteService favoriteService,
             PlayerViewModel playerViewModel,
-            IPlaybackLogicService playbackLogicService)
+            IPlaybackLogicService playbackLogicService,
+            IAuthService authService)
         {
             _libraryService = libraryService;
             _favoriteService = favoriteService;
             _playerViewModel = playerViewModel;
             _playbackLogicService = playbackLogicService;
+            _authService = authService;
 
             // Khởi tạo
             AllSongs = new ObservableCollection<Song>();

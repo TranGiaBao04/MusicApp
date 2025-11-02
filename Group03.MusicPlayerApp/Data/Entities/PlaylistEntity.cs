@@ -41,6 +41,13 @@ namespace Group03.MusicPlayerApp.Data.Entities
         /// </summary>
         public DateTime CreatedDate { get; set; }
         
+            // Owner (one user can own many playlists)
+            [Required]
+            public int UserProfileId { get; set; }
+
+            [ForeignKey(nameof(UserProfileId))]
+            public UserProfileEntity? UserProfile { get; set; }
+        
         /// <summary>
         /// Navigation property: danh sách bài hát trong playlist.
         /// EF Core sẽ tự động quản lý many-to-many nếu cấu hình đúng.

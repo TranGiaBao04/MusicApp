@@ -51,6 +51,8 @@ namespace Group03.MusicPlayerApp
             // CHUYỂN SANG REAL SERVICES (không dùng Mock nữa)
             services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
             services.AddSingleton<ILibraryService, LibraryService>();
+            // Authentication service (simple/plain-text as requested)
+            services.AddSingleton<IAuthService, AuthService>();
             services.AddSingleton<IPlaybackLogicService, PlaybackLogicService>();
             services.AddSingleton<IAnalyticsService, AnalyticsService>();
             services.AddSingleton<IFavoriteService, FavoriteService>();
@@ -60,6 +62,8 @@ namespace Group03.MusicPlayerApp
             services.AddSingleton<PlayerViewModel>();
             services.AddTransient<PlayerView>();
             services.AddSingleton<LibraryViewModel>();
+            services.AddTransient<LoginViewModel>();
+            services.AddTransient<LoginDialog>();
             services.AddSingleton<PlaylistViewModel>();
             services.AddSingleton<FavoriteViewModel>(); // ✅ THÊM FavoriteViewModel
             services.AddSingleton<SettingsViewModel>(); // ✅ THÊM SettingsViewModel
@@ -69,6 +73,10 @@ namespace Group03.MusicPlayerApp
             services.AddTransient<SettingsView>(); // ✅ THÊM SettingsView
             services.AddTransient<VisualizerViewModel>();
             services.AddTransient<RecentlyPlayedViewModel>(); // ← THÊM
+
+            // Profile view + VM
+            services.AddTransient<ProfileViewModel>();
+            services.AddTransient<ProfileView>();
 
             // MainWindow (Singleton)
             services.AddSingleton<MainWindow>();
@@ -108,10 +116,35 @@ namespace Group03.MusicPlayerApp
                 throw;
             }
 
-            // ==================== SHOW MAIN WINDOW ====================
+            // ==================== SHOW LOGIN (REQUIRE AUTH) THEN MAIN WINDOW ====================
+            // Create the main window instance but do not show it yet. We show a modal LoginDialog first.
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
 
-            // ✅ FIX: Subscribe to Loaded event để load settings SAU KHI window hiển thị
+            // Prepare and show login dialog (modal). If user cancels/fails -> exit app.
+            using (var scope = _serviceProvider.CreateScope())
+            {
+                var loginDialog = scope.ServiceProvider.GetRequiredService<LoginDialog>();
+                var loginVm = scope.ServiceProvider.GetRequiredService<LoginViewModel>();
+
+                // Wire ViewModel
+                loginDialog.DataContext = loginVm;
+
+                // Do NOT set Owner to mainWindow because mainWindow has not been shown yet
+                // Setting Owner to a not-yet-shown Window throws InvalidOperationException.
+                // Instead, center the login dialog on screen and keep it independent.
+                loginDialog.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
+                loginDialog.ShowInTaskbar = false;
+
+                var loginResult = loginDialog.ShowDialog();
+                if (loginResult != true)
+                {
+                    // User cancelled or login failed -> shut down application
+                    Application.Current.Shutdown();
+                    return;
+                }
+            }
+
+            // If login succeeded, subscribe to Loaded and show main window
             mainWindow.Loaded += async (s, args) =>
             {
                 await LoadAndApplySettingsAsync();
