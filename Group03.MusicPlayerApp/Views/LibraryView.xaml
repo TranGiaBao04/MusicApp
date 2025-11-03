@@ -133,7 +133,7 @@
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="48" Height="48" Fill="{StaticResource PinkGradient}"/>
                         <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="Hi Margaret" FontSize="16" Foreground="#6B7280"/>
+                            <TextBlock Text="{Binding UserGreeting}" FontSize="16" Foreground="#6B7280"/>
                             <TextBlock Text="Best music for you is here!" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                     </StackPanel>

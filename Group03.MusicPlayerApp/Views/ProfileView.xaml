@@ -1,0 +1,108 @@
+<UserControl x:Class="Group03.MusicPlayerApp.Views.ProfileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="Transparent">
+
+    <Grid>
+        <Border Background="White" CornerRadius="12" Padding="24" BorderBrush="#E5E7EB" BorderThickness="1">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+                    <Border Width="72" Height="72" Background="#F3F4F6" CornerRadius="36" HorizontalAlignment="Left">
+                        <TextBlock Text="👤" FontSize="32" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Email}" Foreground="#6B7280" FontSize="13"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="About" FontWeight="SemiBold" Margin="0,6,0,6"/>
+                <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" Foreground="#374151" Margin="0,0,0,12"/>
+
+                <Grid Margin="0,8,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TotalSongs}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Songs" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TotalPlaylists}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Playlists" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding TotalListeningHours}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Hours" Foreground="#6B7280" FontSize="12" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,24">
+                    <Button Content="Logout" Width="120" Height="36" 
+                            Style="{StaticResource MaterialDesignFlatButton}" 
+                            Background="#7C3AED" Foreground="White"
+                            Command="{Binding LogoutCommand}"/>
+                </StackPanel>
+
+                <!-- User's Songs Section -->
+                <TextBlock Text="My Songs" FontWeight="SemiBold" FontSize="16" Margin="0,12,0,8"/>
+                <Border Background="#F9FAFB" CornerRadius="8" Padding="12" Margin="0,0,0,16">
+                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding UserSongs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Title}" FontWeight="Medium" FontSize="14"/>
+                                            <TextBlock Text="{Binding Artist}" Foreground="#6B7280" FontSize="12"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Duration, StringFormat=mm\\:ss}" 
+                                                 Foreground="#6B7280" FontSize="12" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- User's Playlists Section -->
+                <TextBlock Text="My Playlists" FontWeight="SemiBold" FontSize="16" Margin="0,12,0,8"/>
+                <Border Background="#F9FAFB" CornerRadius="8" Padding="12">
+                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding UserPlaylists}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" FontSize="14"/>
+                                            <TextBlock Text="{Binding Description}" Foreground="#6B7280" FontSize="12"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Songs.Count, StringFormat={}{0} songs}" 
+                                                 Foreground="#6B7280" FontSize="12" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

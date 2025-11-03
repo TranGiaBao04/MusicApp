@@ -13,6 +13,7 @@ namespace Group03.MusicPlayerApp.Views
 {
     public partial class MainWindow : Window
     {
+        private ProfileView? _profileView;
         private PlaylistView? _playlistView;
         private LibraryView? _libraryView;
         private FavoriteView? _favoriteView;
@@ -26,7 +27,7 @@ namespace Group03.MusicPlayerApp.Views
         private NowPlayingView? _nowPlayingView;
         private bool _isNowPlayingVisible = false;
 
-        public MainWindow(LibraryView libraryView, PlayerView playerView, RecentlyPlayedViewModel recentlyPlayedViewModel, PlayerViewModel playerViewModel, PlaylistView playlistView, LibraryViewModel libraryViewModel, PlaylistViewModel playlistViewModel, FavoriteView favoriteView, FavoriteViewModel favoriteViewModel, VisualizerViewModel visualizerViewModel, SettingsView settingsView, SettingsViewModel settingsViewModel)
+    public MainWindow(LibraryView libraryView, PlayerView playerView, RecentlyPlayedViewModel recentlyPlayedViewModel, PlayerViewModel playerViewModel, PlaylistView playlistView, LibraryViewModel libraryViewModel, PlaylistViewModel playlistViewModel, FavoriteView favoriteView, FavoriteViewModel favoriteViewModel, VisualizerViewModel visualizerViewModel, SettingsView settingsView, SettingsViewModel settingsViewModel, ProfileView profileView, ProfileViewModel profileViewModel)
         {
             InitializeComponent();
 
@@ -66,6 +67,13 @@ namespace Group03.MusicPlayerApp.Views
             }
 
             RecentlyPlayedList.DataContext = recentlyPlayedViewModel;
+
+            // Profile view
+            _profileView = profileView;
+            if (_profileView != null)
+            {
+                _profileView.DataContext = profileViewModel;
+            }
 
 
             if (_playlistView != null)
@@ -154,7 +162,10 @@ namespace Group03.MusicPlayerApp.Views
 
         private void ProfileButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("Profile feature coming soon!", "Profile", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (_profileView != null)
+            {
+                LibraryScrollViewer.Content = _profileView;
+            }
             SetActiveMenuButton((Button)sender);
         }
 

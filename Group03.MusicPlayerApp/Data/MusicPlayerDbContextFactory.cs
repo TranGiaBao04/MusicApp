@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -7,7 +8,7 @@ namespace Group03.MusicPlayerApp.Data
 {
     /// <summary>
     /// Factory cho EF Core Design-Time Tools (migrations, database commands).
-    /// Cho phép ch?y "dotnet ef database update" mà không c?n kh?i ??ng app.
+    /// Cho phï¿½p ch?y "dotnet ef database update" mï¿½ khï¿½ng c?n kh?i ??ng app.
     /// </summary>
     public class MusicPlayerDbContextFactory : IDesignTimeDbContextFactory<MusicPlayerDbContext>
     {
@@ -23,8 +24,13 @@ namespace Group03.MusicPlayerApp.Data
          .AddEnvironmentVariables()
            .Build();
 
-            var connectionString = configuration.GetConnectionString("MusicPlayerDb")
-                ?? "Server=(localdb)\\MSSQLLocalDB;Database=MusicPlayerDb;Trusted_Connection=True;TrustServerCertificate=True";
+            // Priority:
+            // 1) Environment variable MUSICPLAYERAPP_CONNECTION_STRING (recommended for deployments)
+            // 2) appsettings connection string "MusicPlayerDb"
+            // 3) Fallback (developer machine SQL Server instance with provided credentials)
+            var connectionString = Environment.GetEnvironmentVariable("MUSICPLAYERAPP_CONNECTION_STRING")
+                ?? configuration.GetConnectionString("MusicPlayerDb")
+                ?? "Server=DESKTOP-STT9NOM;Database=MusicPlayerDb;User Id=sa;Password=12345;Encrypt=True;TrustServerCertificate=True";
 
             var optionsBuilder = new DbContextOptionsBuilder<MusicPlayerDbContext>();
             optionsBuilder.UseSqlServer(connectionString);

@@ -71,6 +71,13 @@ namespace Group03.MusicPlayerApp.Data.Entities
         /// </summary>
         public DateTime DateAdded { get; set; }
 
+            // Owner (one user can own many songs - e.g., imported by a user)
+            [Required]
+            public int UserProfileId { get; set; }
+
+            [ForeignKey(nameof(UserProfileId))]
+            public UserProfileEntity? UserProfile { get; set; }
+
         /// <summary>
         /// Đánh dấu bài hát có phải là yêu thích hay không.
         /// Mặc định là false.

@@ -1,0 +1,177 @@
+<Window x:Class="Group03.MusicPlayerApp.Views.LoginDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:Group03.MusicPlayerApp.Converters"
+        Title="Sign In - Notee Music Player" Height="480" Width="520" 
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" 
+        Background="#F5F6FA">
+
+    <Window.Resources>
+        <!-- Gradient Brushes to match app style -->
+        <LinearGradientBrush x:Key="PurpleGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#A78BFA" Offset="0"/>
+            <GradientStop Color="#818CF8" Offset="1"/>
+        </LinearGradientBrush>
+        
+        <!-- Modern Button Style -->
+        <Style x:Key="ModernButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="8" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Main Container -->
+    <Grid>
+        <!-- Background with subtle pattern -->
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#F5F6FA" Offset="0"/>
+                <GradientStop Color="#E8EAED" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+
+        <!-- Login Card -->
+        <Border Width="420" Height="400" 
+                Background="White" 
+                CornerRadius="16" 
+                HorizontalAlignment="Center" 
+                VerticalAlignment="Center"
+                Padding="40">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" Opacity="0.1" BlurRadius="20" ShadowDepth="8" />
+            </Border.Effect>
+
+            <StackPanel>
+                <!-- Header Section -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,24" HorizontalAlignment="Center">
+                    <!-- Logo -->
+                    <Grid Width="40" Height="40" Margin="0,0,12,0">
+                        <Ellipse Fill="{StaticResource PurpleGradient}" />
+                        <!-- Music note icon -->
+                        <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A3,3 0 0,0 7,16A3,3 0 0,0 10,19A3,3 0 0,0 13,16V7H18V5H12V3Z" 
+                              Fill="White" 
+                              Stretch="Uniform"
+                              Width="20" Height="20"
+                              HorizontalAlignment="Center" 
+                              VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Welcome to Notee" 
+                                   FontSize="24" 
+                                   FontWeight="Bold" 
+                                   Foreground="#1F2937"/>
+                        <TextBlock Text="Sign in to your music library" 
+                                   FontSize="14" 
+                                   Foreground="#6B7280" 
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Form Section -->
+                <StackPanel Margin="0,0,0,24">
+                    <!-- Username Field -->
+                    <TextBlock Text="Username" 
+                               FontSize="14" 
+                               FontWeight="SemiBold" 
+                               Foreground="#374151" 
+                               Margin="0,0,0,6"/>
+                    <Border Background="#F9FAFB" 
+                            BorderBrush="#E5E7EB" 
+                            BorderThickness="1" 
+                            CornerRadius="8" 
+                            Margin="0,0,0,16">
+                        <TextBox x:Name="UsernameBox" 
+                                 Text="{Binding Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" 
+                                 Height="44" 
+                                 Padding="12" 
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 FontSize="14"/>
+                    </Border>
+
+                    <!-- Password Field -->
+                    <TextBlock Text="Password" 
+                               FontSize="14" 
+                               FontWeight="SemiBold" 
+                               Foreground="#374151" 
+                               Margin="0,0,0,6"/>
+                    <Border Background="#F9FAFB" 
+                            BorderBrush="#E5E7EB" 
+                            BorderThickness="1" 
+                            CornerRadius="8" 
+                            Margin="0,0,0,16">
+                        <PasswordBox x:Name="PasswordBox" 
+                                     Height="44" 
+                                     Padding="12" 
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     FontSize="14"/>
+                    </Border>
+
+                    <!-- Status Message -->
+                    <TextBlock Text="{Binding StatusMessage}" 
+                               Foreground="#DC2626" 
+                               FontSize="12"
+                               Margin="0,0,0,8" />
+                </StackPanel>
+
+                <!-- Button Section -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Cancel Button -->
+                    <Button x:Name="CancelButton" 
+                            Grid.Column="1"
+                            Content="Cancel" 
+                            Width="90" 
+                            Height="40"
+                            Margin="0,-26,12,26" 
+                            Click="CancelButton_Click"
+                            Background="#F3F4F6" 
+                            Foreground="#6B7280" 
+                            BorderThickness="0" 
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Style="{StaticResource ModernButtonStyle}"/>
+
+                    <!-- Sign In Button -->
+                    <Button x:Name="LoginButton" 
+                            Grid.Column="2"
+                            Content="Sign In" 
+                            Width="120" 
+                            Height="40"
+                            Click="LoginButton_Click" 
+                            Background="{StaticResource PurpleGradient}" 
+                            Foreground="White" 
+                            BorderThickness="0" 
+                            FontSize="14"
+                            FontWeight="SemiBold" 
+                            Cursor="Hand"
+                            Style="{StaticResource ModernButtonStyle}" Margin="0,-26,0,26"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -28,10 +28,12 @@ namespace Group03.MusicPlayerApp.Services.Implementations
     public class LibraryService : ILibraryService
     {
         private readonly MusicPlayerDbContext _dbContext;
+        private readonly Group03.MusicPlayerApp.Services.Contracts.IAuthService _authService;
 
-        public LibraryService(MusicPlayerDbContext dbContext)
+        public LibraryService(MusicPlayerDbContext dbContext, Group03.MusicPlayerApp.Services.Contracts.IAuthService authService)
         {
             _dbContext = dbContext;
+            _authService = authService;
         }
 
         // ==================== LIBRARY MANAGEMENT ====================
@@ -169,6 +171,22 @@ namespace Group03.MusicPlayerApp.Services.Implementations
 
                         // Map và lưu vào database
                         var entity = EntityModelMapper.ToEntity(song);
+
+                        // Gán owner (UserProfileId) cho bài hát mới
+                        // Nếu có user đang đăng nhập thì dùng user đó; nếu không, fallback sang first user trong DB
+                        int ownerId = _authService?.CurrentUser?.Id ?? 0;
+                        if (ownerId == 0)
+                        {
+                            ownerId = await _dbContext.UserProfile.Select(u => u.Id).FirstOrDefaultAsync(cancellationToken);
+                        }
+
+                        if (ownerId == 0)
+                        {
+                            throw new InvalidOperationException("Không có user hợp lệ để gán owner cho bài hát. Vui lòng đăng nhập hoặc tạo user trước khi import.");
+                        }
+
+                        entity.UserProfileId = ownerId;
+
                         _dbContext.Songs.Add(entity);
                         songs.Add(song);
 
