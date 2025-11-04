@@ -1,6 +1,8 @@
-using System;
-using Microsoft.EntityFrameworkCore;
 using Group03.MusicPlayerApp.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.IO;
 
 namespace Group03.MusicPlayerApp.Data
 {
@@ -55,9 +57,9 @@ namespace Group03.MusicPlayerApp.Data
         /// Bảng AppSettings - cài đặt ứng dụng (chỉ 1 record).
         /// </summary>
         public DbSet<AppSettingsEntity> AppSettings { get; set; }
-        
+
         // ==================== CONSTRUCTOR ====================
-        
+
         /// <summary>
         /// Constructor nhận DbContextOptions từ DI container.
         /// Connection string được cấu hình trong App.xaml.cs.
@@ -68,8 +70,26 @@ namespace Group03.MusicPlayerApp.Data
             // Không cần khởi tạo gì thêm, EF Core sẽ tự quản lý DbSets
 
         }
+        public MusicPlayerDbContext()
+        {
+        }
 
         // ==================== CONFIGURATION ====================
+
+        private string GetConnectionString()
+        {
+            IConfiguration config = new ConfigurationBuilder()
+                 .SetBasePath(Directory.GetCurrentDirectory())
+                        .AddJsonFile("appsettings.json", true, true)
+                        .Build();
+            var strConn = config["ConnectionStrings:MusicPlayerDb"];
+
+            return strConn;
+        }
+
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+            => optionsBuilder.UseSqlServer(GetConnectionString());
+
 
         /// <summary>
         /// Cấu hình model (relationships, indexes, constraints).

@@ -307,12 +307,26 @@ namespace Group03.MusicPlayerApp.Services.Implementations
 
         public async Task<Playlist> CreatePlaylistAsync(string name)
         {
+            //  THÊM: Lấy user hiện tại để gán owner
+            int ownerId = _authService?.CurrentUser?.Id ?? 0;
+            if (ownerId == 0)
+            {
+                // Fallback: lấy user đầu tiên trong DB
+                ownerId = await _dbContext.UserProfile.Select(u => u.Id).FirstOrDefaultAsync();
+            }
+
+            if (ownerId == 0)
+            {
+                throw new InvalidOperationException("Không có user hợp lệ để tạo playlist. Vui lòng đăng nhập trước.");
+            }
+
             var playlistEntity = new Data.Entities.PlaylistEntity
             {
                 Name = name,
                 Description = null,
                 CreatedDate = DateTime.Now,
-                Songs = new List<Data.Entities.SongEntity>()
+                Songs = new List<Data.Entities.SongEntity>(),
+                UserProfileId = ownerId // ✅ GÁN OWNER
             };
 
             _dbContext.Playlists.Add(playlistEntity);
