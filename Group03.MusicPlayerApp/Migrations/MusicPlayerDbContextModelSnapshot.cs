@@ -76,7 +76,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AppSettings");
+                    b.ToTable("AppSettings", (string)null);
 
                     b.HasData(
                         new
@@ -121,7 +121,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("SongId");
 
-                    b.ToTable("PlayHistory");
+                    b.ToTable("PlayHistory", (string)null);
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.PlaylistEntity", b =>
@@ -151,7 +151,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("Playlists");
+                    b.ToTable("Playlists", (string)null);
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.SongEntity", b =>
@@ -218,7 +218,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("Songs");
+                    b.ToTable("Songs", (string)null);
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", b =>
@@ -276,7 +276,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserProfile");
+                    b.ToTable("UserProfile", (string)null);
 
                     b.HasData(
                         new

@@ -363,7 +363,7 @@ namespace Group03.MusicPlayerApp.Views
                 return;
             }
 
-            // ✅ OPTION 1: Lấy từ database (đã load với encoding đúng khi import)
+            //  OPTION 1: Lấy từ database (đã load với encoding đúng khi import)
             var currentSong = _playerViewModel.CurrentSong;
 
             System.Diagnostics.Debug.WriteLine($"[MainWindow] 🎵 Loading lyrics for: '{currentSong.Title}'");
@@ -377,7 +377,7 @@ namespace Group03.MusicPlayerApp.Views
                 System.Diagnostics.Debug.WriteLine($"[MainWindow] ✅ Loaded lyrics from DATABASE ({currentSong.Lyrics.Length} chars)");
                 System.Diagnostics.Debug.WriteLine($"[MainWindow]    First 100 chars: {currentSong.Lyrics.Substring(0, Math.Min(100, currentSong.Lyrics.Length))}");
             }
-            // ✅ OPTION 2: Nếu DB không có, thử đọc file .lrc (fallback)
+            //  OPTION 2: Nếu DB không có, thử đọc file .lrc (fallback)
             else if (!string.IsNullOrEmpty(currentSong.LyricsPath) && File.Exists(currentSong.LyricsPath))
             {
                 try
