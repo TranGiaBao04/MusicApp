@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -111,11 +111,23 @@ namespace Group03.MusicPlayerApp.ViewModels
                 {
                     UserPlaylists.Add(playlist);
                 }
+
+                // Cập nhật số lượng playlists
+                TotalPlaylists = UserPlaylists.Count;
+                TotalSongs = UserSongs.Count;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[ERROR] Failed to load user data: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// ✅ THÊM: Public method để reload data từ bên ngoài
+        /// </summary>
+        public async Task ReloadUserDataAsync()
+        {
+            await LoadUserDataAsync();
         }
 
         private async Task LogoutAsync()
