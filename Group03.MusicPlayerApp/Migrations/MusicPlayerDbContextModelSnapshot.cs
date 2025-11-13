@@ -76,7 +76,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AppSettings", (string)null);
+                    b.ToTable("AppSettings");
 
                     b.HasData(
                         new
@@ -121,7 +121,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("SongId");
 
-                    b.ToTable("PlayHistory", (string)null);
+                    b.ToTable("PlayHistory");
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.PlaylistEntity", b =>
@@ -151,7 +151,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("Playlists", (string)null);
+                    b.ToTable("Playlists");
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.SongEntity", b =>
@@ -218,7 +218,7 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("Songs", (string)null);
+                    b.ToTable("Songs");
                 });
 
             modelBuilder.Entity("Group03.MusicPlayerApp.Data.Entities.UserProfileEntity", b =>
@@ -276,24 +276,40 @@ namespace Group03.MusicPlayerApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserProfile", (string)null);
+                    b.ToTable("UserProfile");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
                             AvatarPath = "",
-                            Bio = "Music lover 🎵",
+                            Bio = "Music Administrator",
                             CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            DisplayName = "Margaret",
-                            Email = "",
+                            DisplayName = "Admin User",
+                            Email = "admin@musicplayer.com",
                             IsLoggedIn = false,
                             LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Password = "",
+                            Password = "123",
                             TotalListeningHours = 0,
                             TotalPlaylists = 0,
                             TotalSongs = 0,
-                            Username = "user"
+                            Username = "admin"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AvatarPath = "",
+                            Bio = "Just another music fan",
+                            CreatedDate = new DateTime(2025, 2, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayName = "User Two",
+                            Email = "user2@musicplayer.com",
+                            IsLoggedIn = false,
+                            LastUpdated = new DateTime(2025, 2, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Password = "pass2",
+                            TotalListeningHours = 0,
+                            TotalPlaylists = 0,
+                            TotalSongs = 0,
+                            Username = "user2"
                         });
                 });
 

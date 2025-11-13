@@ -86,7 +86,8 @@ namespace Group03.MusicPlayerApp.ViewModels
             get
             {
                 var currentUser = _authService?.CurrentUser;
-                return currentUser != null ? $"Hi {currentUser.DisplayName}" : "Hi Guest";
+                // Show username next to avatar as requested
+                return currentUser != null ? $"Hi {currentUser.Username}" : "Hi Guest";
             }
         }
 
@@ -179,6 +180,9 @@ namespace Group03.MusicPlayerApp.ViewModels
 
             // Command cho xóa bài hát
             DeleteSongCommand = new RelayCommand<Song>(DeleteSong);
+
+            // Subscribe to auth changes so UI (UserGreeting) updates when user logs in/out
+            _authService.CurrentUserChanged += _ => OnPropertyChanged(nameof(UserGreeting));
         }
 
         /// <summary>

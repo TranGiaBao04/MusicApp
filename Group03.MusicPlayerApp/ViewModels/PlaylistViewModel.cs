@@ -16,9 +16,10 @@ namespace Group03.MusicPlayerApp.ViewModels
     {
         // ==================== DEPENDENCIES ====================
 
-        private readonly ILibraryService _libraryService;
-        private readonly PlayerViewModel _playerViewModel;
-        private readonly IPlaybackLogicService _playbackLogicService;
+    private readonly ILibraryService _libraryService;
+    private readonly PlayerViewModel _playerViewModel;
+    private readonly IPlaybackLogicService _playbackLogicService;
+    private readonly IAuthService _authService;
 
         // ==================== PROPERTIES ====================
 
@@ -33,7 +34,7 @@ namespace Group03.MusicPlayerApp.ViewModels
             set => SetProperty(ref _playlists, value);
         }
 
-        private Playlist? _selectedPlaylist;
+    private Playlist? _selectedPlaylist;
         /// <summary>
         /// Playlist hiện đang được chọn trong UI.
         /// Nullable → có thể không chọn playlist nào
@@ -50,8 +51,20 @@ namespace Group03.MusicPlayerApp.ViewModels
 
                     // Update trạng thái commands
                     CommandManager.InvalidateRequerySuggested();
+                    // Update filtered song list for the selected playlist
+                    UpdateSelectedPlaylistSongs();
                 }
             }
+        }
+
+        private ObservableCollection<Song> _selectedPlaylistSongs;
+        /// <summary>
+        /// Songs in the currently selected playlist filtered by current user's Id.
+        /// </summary>
+        public ObservableCollection<Song> SelectedPlaylistSongs
+        {
+            get => _selectedPlaylistSongs;
+            set => SetProperty(ref _selectedPlaylistSongs, value);
         }
 
         private string _newPlaylistName = string.Empty;
@@ -126,12 +139,18 @@ namespace Group03.MusicPlayerApp.ViewModels
         public PlaylistViewModel(
             ILibraryService libraryService,
             PlayerViewModel playerViewModel,
-            IPlaybackLogicService playbackLogicService)
+            IPlaybackLogicService playbackLogicService,
+            IAuthService authService)
         {
             _libraryService = libraryService;
             _playerViewModel = playerViewModel;
             _playbackLogicService = playbackLogicService;
+            _authService = authService;
             _playlists = new ObservableCollection<Playlist>();
+            _selectedPlaylistSongs = new ObservableCollection<Song>();
+
+            // Subscribe to current user changes to refresh filtered songs
+            _authService.CurrentUserChanged += _ => UpdateSelectedPlaylistSongs();
 
             // Initialize commands
             LoadPlaylistsCommand = new AsyncRelayCommand(LoadPlaylistsAsync);
@@ -376,7 +395,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         /// </summary>
         private async Task PlayPlaylistAsync()
         {
-            if (SelectedPlaylist == null || SelectedPlaylist.Songs.Count == 0)
+            if (SelectedPlaylist == null || SelectedPlaylistSongs.Count == 0)
             {
                 StatusMessage = "Playlist rỗng hoặc chưa chọn.";
                 return;
@@ -384,14 +403,17 @@ namespace Group03.MusicPlayerApp.ViewModels
 
             try
             {
-                // Set playlist làm queue
-                _playbackLogicService.SetQueue(SelectedPlaylist.Songs.ToList());
+                // Set playlist (filtered) làm queue
+                _playbackLogicService.SetQueue(SelectedPlaylistSongs.ToList());
 
-                // Phát bài đầu tiên
-                var firstSong = SelectedPlaylist.Songs[0];
-                await _playerViewModel.LoadAndPlaySongAsync(firstSong);
+                // Phát bài đầu tiên trong danh sách đã lọc
+                if (SelectedPlaylistSongs.Count > 0)
+                {
+                    var firstSong = SelectedPlaylistSongs[0];
+                    await _playerViewModel.LoadAndPlaySongAsync(firstSong);
+                }
 
-                StatusMessage = $"🎵 Playing playlist '{SelectedPlaylist.Name}' ({SelectedPlaylist.Songs.Count} songs)";
+                StatusMessage = $"🎵 Playing playlist '{SelectedPlaylist.Name}' ({SelectedPlaylistSongs.Count} songs)";
             }
             catch (Exception ex)
             {
@@ -409,8 +431,8 @@ namespace Group03.MusicPlayerApp.ViewModels
 
             try
             {
-                // Set playlist làm queue
-                _playbackLogicService.SetQueue(SelectedPlaylist.Songs.ToList());
+                // Set playlist (filtered) làm queue
+                _playbackLogicService.SetQueue(SelectedPlaylistSongs.ToList());
 
                 // ✅ FIX: Set bài hát hiện tại trong queue
                 _playbackLogicService.SetCurrentSong(song);
@@ -434,6 +456,42 @@ namespace Group03.MusicPlayerApp.ViewModels
         private void OnPlaylistSelected(Playlist? playlist)
         {
             PlaylistSelected?.Invoke(this, playlist);
+        }
+
+        /// <summary>
+        /// Update the SelectedPlaylistSongs collection by filtering the
+        /// SelectedPlaylist.Songs to only those owned by the current user.
+        /// </summary>
+        private void UpdateSelectedPlaylistSongs()
+        {
+            // Ensure collection exists
+            if (SelectedPlaylistSongs == null)
+            {
+                SelectedPlaylistSongs = new ObservableCollection<Song>();
+            }
+
+            SelectedPlaylistSongs.Clear();
+
+            if (SelectedPlaylist == null || _authService?.CurrentUser == null)
+            {
+                System.Diagnostics.Debug.WriteLine("[PlaylistViewModel] UpdateSelectedPlaylistSongs: no selected playlist or no current user");
+                return;
+            }
+
+            var currentUserId = _authService.CurrentUser.Id;
+
+            System.Diagnostics.Debug.WriteLine($"[PlaylistViewModel] Filtering songs for userId={currentUserId} in playlistId={SelectedPlaylist.Id} (total songs={SelectedPlaylist.Songs.Count})");
+
+            foreach (var song in SelectedPlaylist.Songs)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlaylistViewModel] Song ID={song.Id} UserProfileId={song.UserProfileId} Title='{song.Title}'");
+                if (song.UserProfileId == currentUserId)
+                {
+                    SelectedPlaylistSongs.Add(song);
+                }
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[PlaylistViewModel] SelectedPlaylistSongs count={SelectedPlaylistSongs.Count}");
         }
     }
 }

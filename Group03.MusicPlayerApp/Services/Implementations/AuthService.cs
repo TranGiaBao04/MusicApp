@@ -25,6 +25,8 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         // Cached model for quick access by UI
         public UserProfile? CurrentUser { get; private set; }
 
+        public event Action<UserProfile?>? CurrentUserChanged;
+
         public AuthService(MusicPlayerDbContext dbContext)
         {
             _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
@@ -46,6 +48,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                 if (loggedInUser != null)
                 {
                     CurrentUser = EntityModelMapper.ToModel(loggedInUser);
+                    CurrentUserChanged?.Invoke(CurrentUser);
                     System.Diagnostics.Debug.WriteLine($"[DEBUG] AuthService auto-loaded user: {CurrentUser.DisplayName}");
                 }
                 else
@@ -95,6 +98,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
             await _dbContext.SaveChangesAsync();
 
             CurrentUser = EntityModelMapper.ToModel(userEntity);
+            CurrentUserChanged?.Invoke(CurrentUser);
             return CurrentUser;
         }
 
@@ -110,6 +114,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
             }
 
             CurrentUser = null;
+            CurrentUserChanged?.Invoke(null);
         }
 
         /// <summary>

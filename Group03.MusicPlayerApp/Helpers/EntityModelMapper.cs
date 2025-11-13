@@ -43,6 +43,8 @@ namespace Group03.MusicPlayerApp.Helpers
                 IsFavorite = entity.IsFavorite, // ✅ Map IsFavorite
                 Lyrics = entity.Lyrics, // ✅ Map Lyrics
                 LyricsPath = entity.LyricsPath // ✅ Map LyricsPath
+                ,
+                UserProfileId = entity.UserProfileId
             };
         }
 
@@ -101,6 +103,7 @@ namespace Group03.MusicPlayerApp.Helpers
             return new UserProfile
             {
                 Id = entity.Id,
+                Username = entity.Username,
                 DisplayName = entity.DisplayName,
                 Email = entity.Email,
                 AvatarPath = entity.AvatarPath,

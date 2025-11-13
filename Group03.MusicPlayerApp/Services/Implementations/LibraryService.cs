@@ -256,6 +256,14 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         public async Task<List<Song>> GetAllSongsAsync()
         {
             var entities = await _dbContext.Songs.ToListAsync();
+
+            // If there is a current user, filter songs to that user's ownership
+            var currentUserId = _authService?.CurrentUser?.Id ?? 0;
+            if (currentUserId != 0)
+            {
+                entities = entities.Where(e => e.UserProfileId == currentUserId).ToList();
+            }
+
             return entities.Select(EntityModelMapper.ToModel).ToList();
         }
 
@@ -297,10 +305,20 @@ namespace Group03.MusicPlayerApp.Services.Implementations
             var playlistEntities = await _dbContext.Playlists
                  .Include(p => p.Songs)
             .ToListAsync();
-
             var playlists = playlistEntities
            .Select(EntityModelMapper.ToModel)
     .ToList();
+
+            // If there is a current user, filter songs within each playlist to only those owned by the current user
+            var currentUserId = _authService?.CurrentUser?.Id ?? 0;
+            if (currentUserId != 0)
+            {
+                foreach (var pl in playlists)
+                {
+                    var filtered = pl.Songs?.Where(s => s.UserProfileId == currentUserId).ToList() ?? new List<Song>();
+                    pl.Songs = new System.Collections.ObjectModel.ObservableCollection<Song>(filtered);
+                }
+            }
 
             return playlists;
         }

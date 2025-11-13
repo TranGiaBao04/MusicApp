@@ -10,6 +10,11 @@ namespace Group03.MusicPlayerApp.Services.Contracts
         /// </summary>
         UserProfile? CurrentUser { get; }
 
+        /// <summary>
+        /// Raised when CurrentUser changes (login/logout or service initializes)
+        /// </summary>
+        event System.Action<UserProfile?>? CurrentUserChanged;
+
         Task<UserProfile?> LoginAsync(string username, string password);
 
         Task LogoutAsync();
