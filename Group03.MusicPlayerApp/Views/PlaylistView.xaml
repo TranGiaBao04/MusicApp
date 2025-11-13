@@ -306,7 +306,7 @@
                     <!-- ===== CONTENT AREA (có scroll) ===== -->
                     <Grid Grid.Row="1">
                         <!-- Songs List -->
-                        <ItemsControl ItemsSource="{Binding SelectedPlaylist.Songs}">
+                        <ItemsControl ItemsSource="{Binding SelectedPlaylistSongs}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
  <Border Padding="10,8" 

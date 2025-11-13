@@ -101,6 +101,11 @@ namespace Group03.MusicPlayerApp.Models
         /// </summary>
         public string? LyricsPath { get; set; }
 
+    /// <summary>
+    /// Owner user id (mapped from SongEntity.UserProfileId)
+    /// </summary>
+    public int UserProfileId { get; set; }
+
         // ==================== INPC IMPLEMENTATION ====================
 
         public event PropertyChangedEventHandler PropertyChanged;

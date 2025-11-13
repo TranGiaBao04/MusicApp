@@ -9,10 +9,11 @@ namespace Group03.MusicPlayerApp.Models
     /// </summary>
     public class UserProfile : INotifyPropertyChanged
     {
-        private string _displayName;
-        private string _email;
-        private string _avatarPath;
-        private string _bio;
+    private string _displayName = string.Empty;
+    private string _email = string.Empty;
+    private string _avatarPath = string.Empty;
+    private string _bio = string.Empty;
+    private string _username = string.Empty;
 
     public int Id { get; set; }
 
@@ -24,6 +25,19 @@ namespace Group03.MusicPlayerApp.Models
                 if (_displayName != value)
                 {
                     _displayName = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public string Username
+        {
+            get => _username;
+            set
+            {
+                if (_username != value)
+                {
+                    _username = value;
                     OnPropertyChanged();
                 }
             }
@@ -76,11 +90,11 @@ namespace Group03.MusicPlayerApp.Models
         public DateTime CreatedDate { get; set; }
         public DateTime LastUpdated { get; set; }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
 
-        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName ?? string.Empty));
         }
     }
 }

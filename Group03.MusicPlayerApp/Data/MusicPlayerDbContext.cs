@@ -147,17 +147,35 @@ namespace Group03.MusicPlayerApp.Data
             // ==================== USER PROFILE CONFIGURATION ====================
             modelBuilder.Entity<UserProfileEntity>(entity =>
             {
-                // Seed default profile data
-                entity.HasData(new UserProfileEntity
-                {
-                    Id = 1,
-                    DisplayName = "Margaret",
-                    Email = "",
-                    AvatarPath = "",
-                    Bio = "Music lover 🎵",
-                    CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-                    LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                });
+                // Seed default profile data (two sample users)
+                entity.HasData(
+                    new UserProfileEntity
+                    {
+                        Id = 1,
+                        Username = "admin",
+                        Password = "123",
+                        DisplayName = "Admin User",
+                        Email = "admin@musicplayer.com",
+                        AvatarPath = "",
+                        Bio = "Music Administrator",
+                        IsLoggedIn = false,
+                        CreatedDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                        LastUpdated = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                    },
+                    new UserProfileEntity
+                    {
+                        Id = 2,
+                        Username = "user2",
+                        Password = "pass2",
+                        DisplayName = "User Two",
+                        Email = "user2@musicplayer.com",
+                        AvatarPath = "",
+                        Bio = "Just another music fan",
+                        IsLoggedIn = false,
+                        CreatedDate = new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc),
+                        LastUpdated = new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc)
+                    }
+                );
             });
         
             // ==================== APP SETTINGS CONFIGURATION ====================
