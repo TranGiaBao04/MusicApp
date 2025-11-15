@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -17,189 +18,206 @@ namespace Group03.MusicPlayerApp.Views
     {
         public event EventHandler? CloseRequested;
 
-        private ObservableCollection<LyricLine> _lyrics = new ObservableCollection<LyricLine>();
-        private DispatcherTimer? _lyricsTimer;
+        private readonly ObservableCollection<LyricLine> _lyricLines = new();
+        private readonly DispatcherTimer _lyricsTimer = new();
+        private PlayerViewModel? _playerVm;
+        private int _currentIndex = -1;
         private bool _isLyricsVisible = false;
-        private bool _isScrollMode = true; // true = scroll, false = highlight only
+        private bool _isScrollMode = true;
+        private bool _isInitialized = false;
+        private static readonly Regex LrcTimestampRegex = new(@"\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]", RegexOptions.Compiled);
 
         public NowPlayingView()
         {
             InitializeComponent();
-            InitializeLyrics();
+            LyricsItemsControl.ItemsSource = _lyricLines;
         }
 
-        /// <summary>
-        /// Khởi tạo lyrics system
-        /// </summary>
-        private void InitializeLyrics()
+        public void Initialize(PlayerViewModel vm)
         {
-            LyricsItemsControl.ItemsSource = _lyrics;
+            if (vm == null) throw new ArgumentNullException(nameof(vm));
 
-            // Timer để update active line theo thời gian
-            _lyricsTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(100) // Check every 100ms
-            };
+            _playerVm = vm;
+
+            if (_isInitialized) return;
+
+            _lyricsTimer.Interval = TimeSpan.FromMilliseconds(80);
             _lyricsTimer.Tick += LyricsTimer_Tick;
+            _currentIndex = -1;
+            _isInitialized = true;
         }
 
-        /// <summary>
-        /// Load lyrics cho bài hát hiện tại
-        /// Format: [00:12.50]Dòng lời bài hát
-        /// </summary>
-        public void LoadLyrics(string lyricsText)
+        public void LoadLyrics(string? lyricsText)
         {
-            _lyrics.Clear();
+            _currentIndex = -1;
+            _lyricLines.Clear();
 
             if (string.IsNullOrWhiteSpace(lyricsText))
             {
-                // Nếu không có lyrics, hiển thị placeholder
-                _lyrics.Add(new LyricLine
-                {
-                    TimeInSeconds = 0,
-                    Text = "No lyrics available for this song",
-                    IsActive = true
-                });
+                AddPlaceholderLine();
                 return;
             }
 
-            // Parse LRC format
-            var lines = lyricsText.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-
-            foreach (var line in lines)
+            var parsed = ParseLrc(lyricsText);
+            if (parsed.Count == 0)
             {
-                var parsed = ParseLrcLine(line);
-                if (parsed != null)
-                {
-                    _lyrics.Add(parsed);
-                }
+                AddPlaceholderLine();
+                return;
             }
 
-            // Sort theo timestamp
-            var sortedLyrics = _lyrics.OrderBy(l => l.TimeInSeconds).ToList();
-            _lyrics.Clear();
-            foreach (var lyric in sortedLyrics)
+            foreach (var line in parsed)
             {
-                _lyrics.Add(lyric);
+                _lyricLines.Add(line);
             }
         }
 
-        /// <summary>
-        /// Parse LRC format: [mm:ss.xx]Text
-        /// </summary>
-        private LyricLine? ParseLrcLine(string line)
+        private static List<LyricLine> ParseLrc(string lyricsText)
         {
-            try
+            var parsed = new List<LyricLine>();
+            var lines = lyricsText
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Trim())
+                .Where(line => !string.IsNullOrWhiteSpace(line));
+
+            foreach (var rawLine in lines)
             {
-                // Extract timestamp [mm:ss.xx]
-                var timestampEnd = line.IndexOf(']');
-                if (timestampEnd < 0) return null;
+                var matches = LrcTimestampRegex.Matches(rawLine);
+                if (matches.Count == 0)
+                    continue;
 
-                var timestamp = line.Substring(1, timestampEnd - 1);
-                var text = line.Substring(timestampEnd + 1).Trim();
+                var lyricText = LrcTimestampRegex.Replace(rawLine, string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(lyricText))
+                    continue;
 
-                if (string.IsNullOrWhiteSpace(text)) return null;
-
-                // Parse mm:ss.xx
-                var parts = timestamp.Split(':');
-                if (parts.Length != 2) return null;
-
-                var minutes = int.Parse(parts[0]);
-                var secondsParts = parts[1].Split('.');
-                var seconds = int.Parse(secondsParts[0]);
-
-                // ✅ FIX: Parse centiseconds đúng cách
-                double centiseconds = 0;
-                if (secondsParts.Length > 1)
+                foreach (Match match in matches)
                 {
-                    var cs = secondsParts[1];
-                    // Pad to 2 digits: "5" → "50", "500" → "50"
-                    if (cs.Length == 1) cs = cs + "0";
-                    if (cs.Length > 2) cs = cs.Substring(0, 2);
-                    centiseconds = int.Parse(cs) / 100.0;
+                    if (!int.TryParse(match.Groups[1].Value, out var minutes))
+                        continue;
+
+                    if (!int.TryParse(match.Groups[2].Value, out var seconds))
+                        continue;
+
+                    var milliseconds = 0;
+                    if (match.Groups.Count > 3 && match.Groups[3].Success)
+                    {
+                        var rawMilliseconds = match.Groups[3].Value;
+                        var normalized = rawMilliseconds.Length >= 3
+                            ? rawMilliseconds.Substring(0, 3)
+                            : rawMilliseconds.PadRight(3, '0');
+
+                        if (int.TryParse(normalized, out var ms))
+                        {
+                            milliseconds = ms;
+                        }
+                    }
+
+                    var time = TimeSpan.FromMinutes(minutes)
+                             + TimeSpan.FromSeconds(seconds)
+                             + TimeSpan.FromMilliseconds(milliseconds);
+
+                    parsed.Add(new LyricLine
+                    {
+                        Time = time,
+                        Text = lyricText,
+                        IsActive = false
+                    });
                 }
-
-                var totalSeconds = minutes * 60 + seconds + centiseconds;
-
-                // ✅ LOG để debug
-                System.Diagnostics.Debug.WriteLine($"[LRC] Parsed: {timestamp} → {totalSeconds:0.00}s | Text: {text}");
-
-                return new LyricLine
-                {
-                    TimeInSeconds = totalSeconds,
-                    Text = text,
-                    IsActive = false
-                };
             }
-            catch (Exception ex)
+
+            return parsed.OrderBy(line => line.Time).ToList();
+        }
+
+        private void AddPlaceholderLine()
+        {
+            _lyricLines.Add(new LyricLine
             {
-                System.Diagnostics.Debug.WriteLine($"[LRC] Parse error: {line} → {ex.Message}");
-                return null;
+                Time = TimeSpan.Zero,
+                Text = "No lyrics available for this song",
+                IsActive = true
+            });
+        }
+
+        public void StartLyricsSync()
+        {
+            if (!_isInitialized || _playerVm == null || _lyricLines.Count == 0)
+                return;
+
+            ResetActiveLineState();
+            _currentIndex = -1;
+            _lyricsTimer.Stop();
+            _lyricsTimer.Start();
+        }
+
+        public void StopLyricsSync()
+        {
+            _lyricsTimer.Stop();
+        }
+
+        private void ResetActiveLineState()
+        {
+            foreach (var line in _lyricLines)
+            {
+                line.IsActive = false;
             }
         }
 
-        /// <summary>
-        /// Update active line dựa trên current position
-        /// </summary>
         private void LyricsTimer_Tick(object? sender, EventArgs e)
         {
-            if (DataContext is not PlayerViewModel vm) return;
+            if (_playerVm == null || _lyricLines.Count == 0)
+                return;
 
-            var currentSeconds = vm.CurrentPosition.TotalSeconds;
+            var currentTime = _playerVm.CurrentPosition;
+            var newIndex = -1;
 
-            // Tìm dòng active hiện tại
-            LyricLine? activeLine = null;
-            for (int i = _lyrics.Count - 1; i >= 0; i--)
+            for (int i = _lyricLines.Count - 1; i >= 0; i--)
             {
-                if (_lyrics[i].TimeInSeconds <= currentSeconds)
+                if (_lyricLines[i].Time <= currentTime)
                 {
-                    activeLine = _lyrics[i];
+                    newIndex = i;
                     break;
                 }
             }
 
-            // ✅ LOG để debug sync
-            if (activeLine != null)
+            if (newIndex == _currentIndex)
+                return;
+
+            if (_currentIndex >= 0 && _currentIndex < _lyricLines.Count)
             {
-                var timeDiff = currentSeconds - activeLine.TimeInSeconds;
-                System.Diagnostics.Debug.WriteLine($"[LYRICS] Current: {currentSeconds:0.00}s | Active: {activeLine.TimeInSeconds:0.00}s | Diff: {timeDiff:0.00}s | Text: {activeLine.Text.Substring(0, Math.Min(30, activeLine.Text.Length))}");
+                _lyricLines[_currentIndex].IsActive = false;
             }
 
-            // Update IsActive cho tất cả lines
-            foreach (var line in _lyrics)
-            {
-                line.IsActive = (line == activeLine);
-            }
+            _currentIndex = newIndex;
 
-            // Scroll mode: tự động scroll đến dòng active
-            if (_isScrollMode && activeLine != null)
+            if (newIndex >= 0)
             {
-                ScrollToLyricLine(activeLine);
+                _lyricLines[newIndex].IsActive = true;
+
+                if (_isScrollMode)
+                {
+                    ScrollToLyricLine(_lyricLines[newIndex]);
+                }
             }
         }
 
-        /// <summary>
-        /// Scroll đến dòng lyrics cụ thể (smooth animation)
-        /// </summary>
         private void ScrollToLyricLine(LyricLine line)
         {
-            var index = _lyrics.IndexOf(line);
-            if (index < 0) return;
+            var index = _lyricLines.IndexOf(line);
+            if (index < 0)
+                return;
 
-            // Tính offset để dòng active ở giữa viewport
             var container = LyricsItemsControl.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
-            if (container == null) return;
+            if (container == null)
+                return;
 
             var offset = container.TransformToAncestor(LyricsScrollViewer).Transform(new Point(0, 0)).Y;
             var viewportHeight = LyricsScrollViewer.ViewportHeight;
             var targetOffset = LyricsScrollViewer.VerticalOffset + offset - (viewportHeight / 2);
 
-            // Smooth scroll animation dùng attached property
             var animation = new DoubleAnimation
             {
                 From = LyricsScrollViewer.VerticalOffset,
                 To = Math.Max(0, targetOffset),
-                Duration = TimeSpan.FromMilliseconds(500),
+                Duration = TimeSpan.FromMilliseconds(400),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
             };
 
@@ -208,22 +226,6 @@ namespace Group03.MusicPlayerApp.Views
             Storyboard.SetTargetProperty(animation, new PropertyPath(ScrollViewerAnimationHelper.AnimatedVerticalOffsetProperty));
             storyboard.Children.Add(animation);
             storyboard.Begin();
-        }
-
-        /// <summary>
-        /// Start lyrics sync khi bài hát bắt đầu
-        /// </summary>
-        public void StartLyricsSync()
-        {
-            _lyricsTimer?.Start();
-        }
-
-        /// <summary>
-        /// Stop lyrics sync
-        /// </summary>
-        public void StopLyricsSync()
-        {
-            _lyricsTimer?.Stop();
         }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
@@ -238,7 +240,6 @@ namespace Group03.MusicPlayerApp.Views
 
             if (_isLyricsVisible)
             {
-                // Show lyrics với fade-in animation
                 LyricsPanel.Visibility = Visibility.Visible;
 
                 var fadeIn = new DoubleAnimation
@@ -253,7 +254,6 @@ namespace Group03.MusicPlayerApp.Views
             }
             else
             {
-                // Hide lyrics với fade-out animation
                 var fadeOut = new DoubleAnimation
                 {
                     From = 1,
@@ -271,12 +271,10 @@ namespace Group03.MusicPlayerApp.Views
         {
             _isScrollMode = !_isScrollMode;
 
-            // Update icon
             LyricsModeIcon.Kind = _isScrollMode
                 ? MaterialDesignThemes.Wpf.PackIconKind.FormatTextVariant
                 : MaterialDesignThemes.Wpf.PackIconKind.FormatText;
 
-            // Update tooltip
             ((Button)sender).ToolTip = _isScrollMode
                 ? "Scroll Mode (Auto-scroll)"
                 : "Highlight Mode (Static)";

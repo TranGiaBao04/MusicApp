@@ -59,6 +59,7 @@ namespace Group03.MusicPlayerApp.Views
 
             // Initialize NowPlayingView
             _nowPlayingView = new NowPlayingView { DataContext = playerViewModel };
+            _nowPlayingView.Initialize(playerViewModel);
             _nowPlayingView.CloseRequested += (s, e) => HideNowPlayingView();
 
             NowPlayingOverlay.Children.Add(_nowPlayingView);
@@ -336,6 +337,8 @@ namespace Group03.MusicPlayerApp.Views
         {
             if (!_isNowPlayingVisible) return;
 
+            _nowPlayingView?.StopLyricsSync();
+
             // Slide down animation
             var slideDown = new DoubleAnimation
             {
@@ -372,6 +375,8 @@ namespace Group03.MusicPlayerApp.Views
                 System.Diagnostics.Debug.WriteLine("[MainWindow] ❌ Cannot load lyrics: NowPlayingView or CurrentSong is null");
                 return;
             }
+
+            _nowPlayingView.StopLyricsSync();
 
             //  OPTION 1: Lấy từ database (đã load với encoding đúng khi import)
             var currentSong = _playerViewModel.CurrentSong;
