@@ -211,18 +211,6 @@ namespace Group03.MusicPlayerApp.Views
         }
 
         /// <summary>
-        /// Bind waveform data từ VisualizerViewModel
-        /// </summary>
-        public void SetVisualizerViewModel(VisualizerViewModel visualizerViewModel)
-        {
-            if (visualizerViewModel != null)
-            {
-                LeftWaveform.ItemsSource = visualizerViewModel.BarHeights;
-                RightWaveform.ItemsSource = visualizerViewModel.BarHeights;
-            }
-        }
-
-        /// <summary>
         /// Start lyrics sync khi bài hát bắt đầu
         /// </summary>
         public void StartLyricsSync()
