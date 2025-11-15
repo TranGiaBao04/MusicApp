@@ -27,7 +27,20 @@ namespace Group03.MusicPlayerApp.Views
         private NowPlayingView? _nowPlayingView;
         private bool _isNowPlayingVisible = false;
 
-    public MainWindow(LibraryView libraryView, PlayerView playerView, RecentlyPlayedViewModel recentlyPlayedViewModel, PlayerViewModel playerViewModel, PlaylistView playlistView, LibraryViewModel libraryViewModel, PlaylistViewModel playlistViewModel, FavoriteView favoriteView, FavoriteViewModel favoriteViewModel, VisualizerViewModel visualizerViewModel, SettingsView settingsView, SettingsViewModel settingsViewModel, ProfileView profileView, ProfileViewModel profileViewModel)
+    public MainWindow(LibraryView libraryView,
+    PlayerView playerView,
+    RecentlyPlayedViewModel recentlyPlayedViewModel,
+    PlayerViewModel playerViewModel,
+    PlaylistView playlistView,
+    LibraryViewModel libraryViewModel,
+    PlaylistViewModel playlistViewModel,
+    FavoriteView favoriteView,
+    FavoriteViewModel favoriteViewModel,
+    VisualizerViewModel visualizerViewModel,
+    SettingsView settingsView,
+    SettingsViewModel settingsViewModel,
+    ProfileView profileView,
+    ProfileViewModel profileViewModel)
         {
             InitializeComponent();
 
@@ -47,9 +60,6 @@ namespace Group03.MusicPlayerApp.Views
             // Initialize NowPlayingView
             _nowPlayingView = new NowPlayingView { DataContext = playerViewModel };
             _nowPlayingView.CloseRequested += (s, e) => HideNowPlayingView();
-
-            //  Bind waveform data từ VisualizerViewModel
-            _nowPlayingView.SetVisualizerViewModel(visualizerViewModel);
 
             NowPlayingOverlay.Children.Add(_nowPlayingView);
 

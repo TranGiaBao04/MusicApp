@@ -59,7 +59,7 @@
       Foreground="#9CA3AF"
  VerticalAlignment="Center"
      Padding="10,0"
-    IsHitTestVisible="False">
+    IsHitTestVisible="False">   
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -82,7 +82,7 @@
       BorderThickness="0"
        FontSize="14"
                 FontWeight="SemiBold"
-       Cursor="Hand">
+       Cursor="Hand" Click="Button_Click">
                     <Button.Style>
                         <Style TargetType="Button">
                             <Setter Property="Template">

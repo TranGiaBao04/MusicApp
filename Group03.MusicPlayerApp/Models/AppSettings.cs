@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Group03.MusicPlayerApp.Models
 {
     /// <summary>
-    /// Model cho App Settings - bind v�o UI.
+    /// Model cho App Settings - bind vào UI.
     /// </summary>
     public class AppSettings : INotifyPropertyChanged
     {
@@ -17,7 +17,10 @@ namespace Group03.MusicPlayerApp.Models
         private int _crossfadeDuration;
         private int _visualizerStyle;
         private string _visualizerColor;
-        private int _visualizerSensitivity;
+
+        // ✅ Default = 50 để sóng nhạc không bị tắt khi khởi động
+        private int _visualizerSensitivity = 50;
+
         private string _defaultMusicFolder;
         private bool _autoScanOnStartup;
 

@@ -1,14 +1,15 @@
 ﻿// Trong file: App.xaml.cs
-using System.Windows;
-using System.IO;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
-using Microsoft.EntityFrameworkCore;
 using Group03.MusicPlayerApp.Data;
+using Group03.MusicPlayerApp.Models;
 using Group03.MusicPlayerApp.Services.Contracts;
 using Group03.MusicPlayerApp.Services.Implementations;
 using Group03.MusicPlayerApp.ViewModels;
 using Group03.MusicPlayerApp.Views;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using System.IO;
+using System.Windows;
 
 namespace Group03.MusicPlayerApp
 {
@@ -57,6 +58,7 @@ namespace Group03.MusicPlayerApp
             services.AddSingleton<IAnalyticsService, AnalyticsService>();
             services.AddSingleton<IFavoriteService, FavoriteService>();
             services.AddSingleton<ISettingsService, SettingsService>();
+            services.AddSingleton<AppSettings>();
 
             // ==================== VIEWMODELS ====================
             services.AddSingleton<PlayerViewModel>();
@@ -71,7 +73,7 @@ namespace Group03.MusicPlayerApp
             services.AddTransient<PlaylistView>();
             services.AddTransient<FavoriteView>(); // ✅ THÊM FavoriteView
             services.AddTransient<SettingsView>(); // ✅ THÊM SettingsView
-            services.AddTransient<VisualizerViewModel>();
+            services.AddSingleton<VisualizerViewModel>();
             services.AddTransient<RecentlyPlayedViewModel>(); // ← THÊM
 
             // Profile view + VM
