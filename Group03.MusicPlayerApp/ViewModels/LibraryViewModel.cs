@@ -601,6 +601,9 @@ namespace Group03.MusicPlayerApp.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[LibraryViewModel] WARNING: Could not set current song in queue");
                 }
 
+                // Refresh player's queue view
+                _playerViewModel?.RefreshQueue();
+
                 // Gọi PlayerViewModel để load và phát bài hát
                 await _playerViewModel.LoadAndPlaySongAsync(song);
 
@@ -621,8 +624,11 @@ namespace Group03.MusicPlayerApp.ViewModels
             if (song == null) return;
             _playbackLogicService.InsertNext(song);
 
+            // Refresh player's queue view so InlinePlayQueue updates immediately
+            _playerViewModel?.RefreshQueue();
+
             StatusMessage = $"Đã thêm vào hàng đợi sau bài hiện tại: {song.Title}";
-            System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] PlayNext queued: {song.Title}");
+            System.Diagnostics.Debug.WriteLine($"[LibraryViewModel] PlayNext queued: {song.Title}");
         }
 
         /// <summary>

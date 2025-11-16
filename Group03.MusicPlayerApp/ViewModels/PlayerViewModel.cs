@@ -7,6 +7,8 @@ using System.Windows.Input;
 using Group03.MusicPlayerApp.Helpers;
 using Group03.MusicPlayerApp.Models;
 using Group03.MusicPlayerApp.Services.Contracts;
+using System.Collections.ObjectModel;
+using System.Windows;
 
 namespace Group03.MusicPlayerApp.ViewModels
 {
@@ -24,6 +26,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         private readonly IAudioPlayerService _audioPlayerService;
         private readonly IPlaybackLogicService _playbackLogicService;
         private readonly IAnalyticsService _analyticsService;
+        private readonly ILibraryService _libraryService; // ADDED
 
         private Song? _currentSong;
         private bool _isPlaying;
@@ -34,7 +37,10 @@ namespace Group03.MusicPlayerApp.ViewModels
         private bool _isMuted = false;
         private bool _isPositionChanging; // Ngăn loop khi kéo slider
 
-        public VisualizerViewModel Visualizer { get; }
+        // NEW: ObservableCollection để binding trong InlinePlayQueue
+        private readonly ObservableCollection<Song> _queueItems = new();
+        public ObservableCollection<Song> QueueItems => _queueItems;
+
 
         /// <summary>
         /// Bài hát đang phát phát hiện tại.
@@ -226,6 +232,16 @@ namespace Group03.MusicPlayerApp.ViewModels
         public ICommand RepeatCommand { get; }
 
         /// <summary>
+        /// Command to remove a song from the play queue (used by InlinePlayQueue menu).
+        /// </summary>
+        public ICommand RemoveFromQueueCommand { get; } // ADDED
+
+        /// <summary>
+        /// Command to open AddToPlaylist dialog for a song (used by InlinePlayQueue menu).
+        /// </summary>
+        public ICommand AddToPlaylistCommand { get; } // ADDED
+
+        /// <summary>
         /// Trạng thái Shuffle đang bật hay tắt.
         /// </summary>
         private bool _isShuffleEnabled;
@@ -267,12 +283,13 @@ namespace Group03.MusicPlayerApp.ViewModels
         public PlayerViewModel(
             IAudioPlayerService audioService,
             IPlaybackLogicService playbackLogicService,
-            IAnalyticsService analyticsService, 
-            VisualizerViewModel visualizerViewModel)
+            IAnalyticsService analyticsService,
+            ILibraryService libraryService) // ADDED
         {
             _audioPlayerService = audioService ?? throw new ArgumentNullException(nameof(audioService));
             _playbackLogicService = playbackLogicService ?? throw new ArgumentNullException(nameof(playbackLogicService));
             _analyticsService = analyticsService ?? throw new ArgumentNullException(nameof(analyticsService));
+            _libraryService = libraryService ?? throw new ArgumentNullException(nameof(libraryService));
 
             Visualizer = visualizerViewModel ?? throw new ArgumentNullException(nameof(visualizerViewModel));
 
@@ -306,11 +323,73 @@ namespace Group03.MusicPlayerApp.ViewModels
             RepeatCommand = new RelayCommand(
                 execute: CycleRepeatMode);
 
+            // ADDED: queue manipulation commands
+            RemoveFromQueueCommand = new RelayCommand<Song>(RemoveFromQueue);
+            AddToPlaylistCommand = new RelayCommand<Song>(AddToPlaylist);
+
             // Set initial volume
             _audioPlayerService.Volume = (float)_volume;
 
+            // Initialize queue items from playback service
+            RefreshQueue();
+
             // ✅✅ THÊM: Force initial command state check
             CommandManager.InvalidateRequerySuggested();
+        }
+
+        // NEW: Refresh the exposed QueueItems collection from playback logic service
+        public void RefreshQueue()
+        {
+            try
+            {
+                Application.Current?.Dispatcher.Invoke(() =>
+                {
+                    _queueItems.Clear();
+                    var src = _playbackLogicService?.Queue;
+                    if (src != null)
+                    {
+                        foreach (var s in src)
+                        {
+                            _queueItems.Add(s);
+                        }
+                    }
+
+                    OnPropertyChanged(nameof(QueueItems));
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] RefreshQueue error: {ex}");
+            }
+        }
+
+        // PUBLIC helper to play a queue item (used by InlinePlayQueue code-behind)
+        public async Task PlayQueueItemAsync(Song song)
+        {
+            if (song == null) return;
+
+            try
+            {
+                if (_playbackLogicService.Queue == null || !_playbackLogicService.Queue.Any())
+                {
+                    // nothing — keep behavior: play the single song directly
+                    await LoadAndPlaySongAsync(song);
+                    return;
+                }
+
+                // Set current song in playback logic
+                _playbackLogicService.SetCurrentSong(song);
+
+                // Load and play via PlayerViewModel
+                await LoadAndPlaySongAsync(song);
+
+                // Ensure UI queue is up-to-date
+                RefreshQueue();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] PlayQueueItemAsync error: {ex}");
+            }
         }
 
         // COMMAND IMPLEMENTATIONS
@@ -407,6 +486,9 @@ namespace Group03.MusicPlayerApp.ViewModels
             {
                 // Shuffle queue hiện tại
                 _playbackLogicService.Shuffle();
+
+                // Update UI queue
+                RefreshQueue();
             }
             // Note: Không cần "unshuffle" vì queue đã được shuffle rồi
             // Nếu muốn restore order: cần lưu original queue trước khi shuffle
@@ -494,6 +576,9 @@ namespace Group03.MusicPlayerApp.ViewModels
 
                 // Tăng play count local (cho UI update ngay)
                 song.PlayCount++;
+
+                // Ensure queue representation is fresh
+                RefreshQueue();
             }
             catch (System.IO.FileNotFoundException)
             {
@@ -592,6 +677,61 @@ namespace Group03.MusicPlayerApp.ViewModels
         public void OnSliderDragCompleted()
         {
             _isPositionChanging = false;
+        }
+
+        // ADDED: remove a song from queue
+        private void RemoveFromQueue(Song song)
+        {
+            if (song == null) return;
+
+            try
+            {
+                var q = _playbackLogicService.Queue;
+                if (q != null && q.Exists(s => s.Id == song.Id))
+                {
+                    // Remove all instances with same id
+                    q.RemoveAll(s => s.Id == song.Id);
+
+                    // If the current song was removed, ensure CurrentSong remains valid
+                    if ((_playbackLogicService.CurrentSong == null || !_playbackLogicService.Queue.Contains(_playbackLogicService.CurrentSong)) && q.Count > 0)
+                    {
+                        _playbackLogicService.SetCurrentSong(q[0]);
+                    }
+
+                    // Refresh UI
+                    RefreshQueue();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] RemoveFromQueue error: {ex}");
+            }
+        }
+
+        // ADDED: open AddToPlaylistDialog similar to LibraryViewModel
+        private void AddToPlaylist(Song song)
+        {
+            if (song == null) return;
+
+            try
+            {
+                var dialog = new Views.AddToPlaylistDialog(_libraryService, song)
+                {
+                    Owner = Application.Current.MainWindow
+                };
+
+                bool? result = dialog.ShowDialog();
+
+                if (result == true)
+                {
+                    // No status string here; keep simple
+                    System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Added '{song.Title}' to playlist via dialog");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Error opening AddToPlaylistDialog: {ex}");
+            }
         }
     }
 }

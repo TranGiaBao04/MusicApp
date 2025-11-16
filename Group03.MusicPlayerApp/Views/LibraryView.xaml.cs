@@ -1,9 +1,10 @@
 ﻿// Trong file: Views/LibraryView.xaml.cs
+using Group03.MusicPlayerApp.Helpers;
+using Group03.MusicPlayerApp.ViewModels;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Group03.MusicPlayerApp.Helpers;
-using Group03.MusicPlayerApp.ViewModels;
 
 namespace Group03.MusicPlayerApp.Views
 {
@@ -66,6 +67,37 @@ namespace Group03.MusicPlayerApp.Views
                 scrollViewer.ScrollToVerticalOffset(scrollViewer.VerticalOffset + scrollSpeed * 20);
 
             e.Handled = true;
+        }
+
+        private void Button_Click(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel == null)
+                return;
+
+            // Lấy danh sách bài hát đã import (AllSongs)
+            var source = _viewModel.AllSongs;
+
+            if (source == null || source.Count == 0)
+            {
+                _viewModel.StatusMessage = "Không có bài hát nào được import.";
+                MessageBox.Show("Không có bài hát nào trong thư viện. Vui lòng import trước.", "Ngẫu nhiên 5 bài", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // Chọn ngẫu nhiên tối đa 5 bài (dùng Random.Shared trên .NET 9)
+            var rnd = Random.Shared;
+            var randomFive = source.OrderBy(_ => rnd.Next()).Take(5).ToList();
+
+            // Hiển thị kết quả cho người dùng
+            var sb = new StringBuilder();
+            for (int i = 0; i < randomFive.Count; i++)
+            {
+                var s = randomFive[i];
+                sb.AppendLine($"{i + 1}. {s.Title} — {s.Artist}");
+            }
+
+            MessageBox.Show(sb.ToString(), "5 bài hát ngẫu nhiên", MessageBoxButton.OK, MessageBoxImage.Information);
+            _viewModel.StatusMessage = $"Hiển thị {randomFive.Count} bài hát ngẫu nhiên từ thư viện.";
         }
     }
 }
