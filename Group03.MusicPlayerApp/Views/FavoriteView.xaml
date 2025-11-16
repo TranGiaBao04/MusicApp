@@ -33,7 +33,7 @@
     <StackPanel Grid.Row="0" Margin="0,0,0,20">
             <Grid>
         <StackPanel>
-              <TextBlock Text="Favorite Songs" 
+              <TextBlock Text="Favorite Songs" Foreground="MediumPurple" 
   FontSize="28" 
        FontWeight="Bold" 
           Margin="0,0,0,10"/>
@@ -108,36 +108,37 @@
              <ItemsControl ItemsSource="{Binding FavoriteSongs}">
       <ItemsControl.ItemTemplate>
      <DataTemplate>
-     <Border Padding="10,8" 
-           CornerRadius="6"
-    Margin="0,2"
-Cursor="Hand"
-        MouseLeftButtonDown="SongItem_DoubleClick"
-          Tag="{Binding}">
+    <Border Padding="10,8"
+           CornerRadius="8"
+           Margin="0,4"
+           Cursor="Hand"
+           MouseLeftButtonDown="SongItem_DoubleClick"
+           Tag="{Binding}">
       <Border.Style>
-     <Style TargetType="Border">
- <Setter Property="Background" Value="Transparent"/>
-<Setter Property="BorderBrush" Value="Transparent"/>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="White"/>
+          <Setter Property="BorderBrush" Value="#F3F4F6"/>
           <Setter Property="BorderThickness" Value="2"/>
-       <Style.Triggers>
-   <Trigger Property="IsMouseOver" Value="True">
-      <Setter Property="Background" Value="#EDE9FE"/>
-        </Trigger>
-         <!-- ✅ THÊM: Highlight bài đang phát -->
-  <DataTrigger Value="True">
-          <DataTrigger.Binding>
-  <MultiBinding Converter="{StaticResource IsCurrentSongConverter}">
-         <Binding />
-                <Binding Path="DataContext.PlayerViewModel.CurrentSong" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-     </MultiBinding>
-     </DataTrigger.Binding>
-  <Setter Property="Background" Value="#EDE9FE"/>
-         <Setter Property="BorderBrush" Value="#8B5CF6"/>
-          <Setter Property="BorderThickness" Value="2"/>
-       </DataTrigger>
-   </Style.Triggers>
-  </Style>
-    </Border.Style>
+          <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Background" Value="#F9FAFB"/>
+              <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            </Trigger>
+            <!-- Highlight currently playing song -->
+            <DataTrigger Value="True">
+              <DataTrigger.Binding>
+                <MultiBinding Converter="{StaticResource IsCurrentSongConverter}">
+                  <Binding />
+                  <Binding Path="DataContext.PlayerViewModel.CurrentSong" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                </MultiBinding>
+              </DataTrigger.Binding>
+              <Setter Property="Background" Value="#EDE9FE"/>
+              <Setter Property="BorderBrush" Value="#8B5CF6"/>
+              <Setter Property="BorderThickness" Value="2"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
 
       <!-- Context Menu -->
                 <Border.ContextMenu>
@@ -189,13 +190,14 @@ CommandParameter="{Binding}"/>
                ToolTip="Remove from favorites"
   Focusable="False"/>
 
-               <!-- Title -->
-      <TextBlock Grid.Column="1"
-   Text="{Binding Title}"
-        FontWeight="SemiBold"
-   VerticalAlignment="Center"
-          Padding="5,0,0,0"
-    TextTrimming="CharacterEllipsis"/>
+              <!-- Title -->
+           <TextBlock Grid.Column="1"
+                Text="{Binding Title}"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center"
+                Padding="5,0,0,0"
+                TextTrimming="CharacterEllipsis"
+                Foreground="#111827"/>
 
 <!-- Artist -->
         <TextBlock Grid.Column="2"
