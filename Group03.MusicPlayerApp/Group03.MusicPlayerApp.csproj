@@ -9,8 +9,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Assets\" />
-    <Folder Include="Resources\Themes\" />
+    <Compile Remove="Assets\**" />
+    <Compile Remove="Resources\**" />
+    <EmbeddedResource Remove="Assets\**" />
+    <EmbeddedResource Remove="Resources\**" />
+    <None Remove="Assets\**" />
+    <None Remove="Resources\**" />
+    <Page Remove="Assets\**" />
+    <Page Remove="Resources\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\aesthetic.jpg" />
   </ItemGroup>
 
   <!-- NuGet package references -->

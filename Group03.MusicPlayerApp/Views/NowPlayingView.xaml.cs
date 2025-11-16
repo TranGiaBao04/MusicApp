@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -11,6 +12,8 @@ using System.Windows.Threading;
 using Group03.MusicPlayerApp.ViewModels;
 using Group03.MusicPlayerApp.Models;
 using Group03.MusicPlayerApp.Helpers;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
 
 namespace Group03.MusicPlayerApp.Views
 {
@@ -20,11 +23,16 @@ namespace Group03.MusicPlayerApp.Views
 
         private readonly ObservableCollection<LyricLine> _lyricLines = new();
         private readonly DispatcherTimer _lyricsTimer = new();
+        private Storyboard? _discSpinStoryboard;
         private PlayerViewModel? _playerVm;
         private int _currentIndex = -1;
         private bool _isLyricsVisible = false;
         private bool _isScrollMode = true;
         private bool _isInitialized = false;
+        private bool _isHovering = false;
+        private double _baseScale = 1.0;
+        private double _targetGlowBlur = 20;
+        private double _targetGlowOpacity = 0.45;
         private static readonly Regex LrcTimestampRegex = new(@"\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]", RegexOptions.Compiled);
 
         public NowPlayingView()
@@ -44,7 +52,88 @@ namespace Group03.MusicPlayerApp.Views
             _lyricsTimer.Interval = TimeSpan.FromMilliseconds(80);
             _lyricsTimer.Tick += LyricsTimer_Tick;
             _currentIndex = -1;
+            _discSpinStoryboard = (Storyboard?)Resources["DiscSpinStoryboard"];
+            vm.PropertyChanged += PlayerViewModel_PropertyChanged;
+            UpdateDiscAnimation(vm.IsPlaying);
             _isInitialized = true;
+        }
+
+        private void UpdateDiscAnimation(bool isPlaying)
+        {
+            if (isPlaying)
+            {
+                DiscRotateTransform.BeginAnimation(RotateTransform.AngleProperty, null);
+                _discSpinStoryboard?.Begin(this, true);
+                _baseScale = 1.03;
+                AnimateScale();
+                ApplyGlowTarget(25, 0.55);
+            }
+            else
+            {
+                _discSpinStoryboard?.Stop(this);
+                SlowStopSpin();
+                _baseScale = 0.96;
+                AnimateScale();
+                ApplyGlowTarget(18, 0.4);
+            }
+        }
+
+        private void AnimateScale()
+        {
+            var target = _isHovering ? _baseScale + 0.03 : _baseScale;
+            var animation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(260))
+            {
+                EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
+            };
+            DiscScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+            DiscScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+        }
+
+        private void ApplyGlowTarget(double blur, double opacity)
+        {
+            _targetGlowBlur = blur;
+            _targetGlowOpacity = opacity;
+            AnimateGlow(blur, opacity);
+        }
+
+        private void AnimateGlow(double blur, double opacity)
+        {
+            if (DiscGlowEffect == null) return;
+
+            var blurAnimation = new DoubleAnimation(blur, TimeSpan.FromMilliseconds(260))
+            {
+                EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
+            };
+            DiscGlowEffect.BeginAnimation(DropShadowEffect.BlurRadiusProperty, blurAnimation);
+
+            var opacityAnimation = new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(260))
+            {
+                EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut }
+            };
+            DiscGlowEffect.BeginAnimation(DropShadowEffect.OpacityProperty, opacityAnimation);
+        }
+
+        private void SlowStopSpin()
+        {
+            var currentAngle = DiscRotateTransform.Angle % 360;
+            var stopAnimation = new DoubleAnimation
+            {
+                From = currentAngle,
+                To = currentAngle + 22,
+                Duration = TimeSpan.FromMilliseconds(400),
+                EasingFunction = new CircleEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            };
+            stopAnimation.Completed += (s, e) => DiscRotateTransform.Angle = (currentAngle + 22) % 360;
+            DiscRotateTransform.BeginAnimation(RotateTransform.AngleProperty, stopAnimation);
+        }
+
+        private void PlayerViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.IsPlaying) && _playerVm != null)
+            {
+                Dispatcher.Invoke(() => UpdateDiscAnimation(_playerVm.IsPlaying));
+            }
         }
 
         public void LoadLyrics(string? lyricsText)
@@ -278,6 +367,20 @@ namespace Group03.MusicPlayerApp.Views
             ((Button)sender).ToolTip = _isScrollMode
                 ? "Scroll Mode (Auto-scroll)"
                 : "Highlight Mode (Static)";
+        }
+
+        private void DiscContainer_MouseEnter(object sender, MouseEventArgs e)
+        {
+            _isHovering = true;
+            AnimateScale();
+            AnimateGlow(_targetGlowBlur + 4, Math.Min(0.85, _targetGlowOpacity + 0.15));
+        }
+
+        private void DiscContainer_MouseLeave(object sender, MouseEventArgs e)
+        {
+            _isHovering = false;
+            AnimateScale();
+            AnimateGlow(_targetGlowBlur, _targetGlowOpacity);
         }
 
         private void PositionSlider_PreviewMouseDown(object sender, MouseButtonEventArgs e)
