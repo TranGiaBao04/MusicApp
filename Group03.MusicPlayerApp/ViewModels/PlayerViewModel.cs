@@ -37,7 +37,10 @@ namespace Group03.MusicPlayerApp.ViewModels
         private bool _isMuted = false;
         private bool _isPositionChanging; // Ngăn loop khi kéo slider
 
-        // NEW: ObservableCollection để binding trong InlinePlayQueue
+        // Keep Visualizer from main branch
+        public VisualizerViewModel Visualizer { get; }
+
+        // NEW: ObservableCollection để binding trong InlinePlayQueue (keep local)
         private readonly ObservableCollection<Song> _queueItems = new();
         public ObservableCollection<Song> QueueItems => _queueItems;
 
@@ -242,6 +245,26 @@ namespace Group03.MusicPlayerApp.ViewModels
         public ICommand AddToPlaylistCommand { get; } // ADDED
 
         /// <summary>
+        /// Command to clear the entire play queue (used by InlinePlayQueue menu).
+        /// </summary>
+        public ICommand ClearQueueCommand { get; } // ADDED
+
+        /// <summary>
+        /// Command to play a specific song from the queue (used by InlinePlayQueue menu).
+        /// </summary>
+        public ICommand PlayQueueItemCommand { get; } // ADDED
+
+        /// <summary>
+        /// Command to play/pause a specific queue item (used by per-item play button).
+        /// </summary>
+        public ICommand PlayPauseQueueItemCommand { get; } // ADDED
+
+        /// <summary>
+        /// Command to create a new playlist from the current queue.
+        /// </summary>
+        public ICommand CreatePlaylistFromQueueCommand { get; } // ADDED
+
+        /// <summary>
         /// Trạng thái Shuffle đang bật hay tắt.
         /// </summary>
         private bool _isShuffleEnabled;
@@ -284,7 +307,8 @@ namespace Group03.MusicPlayerApp.ViewModels
             IAudioPlayerService audioService,
             IPlaybackLogicService playbackLogicService,
             IAnalyticsService analyticsService,
-            ILibraryService libraryService) // ADDED
+            VisualizerViewModel visualizerViewModel,
+            ILibraryService libraryService) // combined: keep visualizer + library
         {
             _audioPlayerService = audioService ?? throw new ArgumentNullException(nameof(audioService));
             _playbackLogicService = playbackLogicService ?? throw new ArgumentNullException(nameof(playbackLogicService));
@@ -326,6 +350,10 @@ namespace Group03.MusicPlayerApp.ViewModels
             // ADDED: queue manipulation commands
             RemoveFromQueueCommand = new RelayCommand<Song>(RemoveFromQueue);
             AddToPlaylistCommand = new RelayCommand<Song>(AddToPlaylist);
+            PlayQueueItemCommand = new RelayCommand<Song>(async (s) => await PlayQueueItemAsync(s));
+            PlayPauseQueueItemCommand = new RelayCommand<Song>(async (s) => await PlayOrToggleQueueItemAsync(s));
+            ClearQueueCommand = new RelayCommand(ClearQueue, () => _playbackLogicService?.Queue?.Count > 0);
+            CreatePlaylistFromQueueCommand = new RelayCommand(CreatePlaylistFromQueue);
 
             // Set initial volume
             _audioPlayerService.Volume = (float)_volume;
@@ -356,10 +384,33 @@ namespace Group03.MusicPlayerApp.ViewModels
 
                     OnPropertyChanged(nameof(QueueItems));
                 });
+
+                // Ensure UI commands re-evaluate (e.g., ClearQueueCommand CanExecute)
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] RefreshQueue error: {ex}");
+            }
+        }
+
+        // Clear entire play queue
+        private void ClearQueue()
+        {
+            try
+            {
+                // Use service method to set empty queue if available
+                _playbackLogicService.SetQueue(new System.Collections.Generic.List<Song>());
+
+                // Stop playback and reset current song/position
+                Stop();
+
+                // Refresh UI view of queue
+                RefreshQueue();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] ClearQueue error: {ex}");
             }
         }
 
@@ -389,6 +440,39 @@ namespace Group03.MusicPlayerApp.ViewModels
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] PlayQueueItemAsync error: {ex}");
+            }
+        }
+
+        // Play the song if it's different, or toggle play/pause if it's the current song
+        private async Task PlayOrToggleQueueItemAsync(Song song)
+        {
+            if (song == null) return;
+
+            try
+            {
+                // If the selected song is the currently loaded song, toggle play/pause
+                if (CurrentSong != null && CurrentSong.Id == song.Id)
+                {
+                    if (IsPlaying)
+                    {
+                        _audioPlayerService.Pause();
+                        IsPlaying = false;
+                    }
+                    else
+                    {
+                        _audioPlayerService.Play();
+                        IsPlaying = true;
+                    }
+
+                    return;
+                }
+
+                // Otherwise play the selected queue item
+                await PlayQueueItemAsync(song);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] PlayOrToggleQueueItemAsync error: {ex}");
             }
         }
 
@@ -645,18 +729,42 @@ namespace Group03.MusicPlayerApp.ViewModels
             IsPlaying = false;
 
             //  Tự động chuyển bài tiếp theo (hỗ trợ Repeat mode)
-            var nextSong = _playbackLogicService.GetNextSong();
+            Song nextSong = null;
+            try
+            {
+                nextSong = _playbackLogicService.GetNextSong();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Error while getting next song: {ex}");
+            }
 
             if (nextSong != null)
             {
                 System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Auto-playing next song: '{nextSong.Title}'");
-                await LoadAndPlaySongAsync(nextSong);
+                try
+                {
+                    await LoadAndPlaySongAsync(nextSong);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Error auto-playing next song: {ex}");
+                    // If load/play fails, attempt to stop gracefully
+                    Stop();
+                }
             }
             else
             {
                 System.Diagnostics.Debug.WriteLine("[PlayerViewModel] No next song - queue finished");
                 // Hết queue → reset về đầu
                 CurrentPosition = TimeSpan.Zero;
+
+                // Ensure UI updated
+                Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    RefreshQueue();
+                    CommandManager.InvalidateRequerySuggested();
+                }));
             }
         }
 
@@ -732,6 +840,57 @@ namespace Group03.MusicPlayerApp.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] Error opening AddToPlaylistDialog: {ex}");
             }
+        }
+
+        private async void CreatePlaylistFromQueue()
+        {
+            try
+            {
+                var queue = _playbackLogicService?.Queue;
+                if (queue == null || queue.Count == 0)
+                {
+                    Helpers.DialogHelper.ShowError("Queue is empty. Cannot create playlist.", "Empty Queue");
+                    return;
+                }
+
+                // Ask user for playlist name via dialog
+                var dialog = new Views.CreatePlaylistDialog(_libraryService)
+                {
+                    Owner = Application.Current.MainWindow
+                };
+
+                bool? result = dialog.ShowDialog();
+                if (result != true) return;
+
+                var name = dialog.PlaylistName;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    Helpers.DialogHelper.ShowError("Playlist name cannot be empty.", "Validation");
+                    return;
+                }
+
+                // Create playlist via service
+                var playlist = await _library_service_create_playlist(name, queue);
+
+                // Inform user
+                Helpers.DialogHelper.ShowInfo($"Created playlist '{playlist.Name}' with {queue.Count} songs.", "Playlist Created");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlayerViewModel] CreatePlaylistFromQueue error: {ex}");
+                Helpers.DialogHelper.ShowError($"Failed to create playlist: {ex.Message}", "Error");
+            }
+        }
+
+        // small helper to create playlist and add songs
+        private async Task<Models.Playlist> _library_service_create_playlist(string name, System.Collections.Generic.List<Song> songs)
+        {
+            var playlist = await _libraryService.CreatePlaylistAsync(name);
+            foreach (var s in songs)
+            {
+                await _libraryService.AddSongToPlaylistAsync(playlist.Id, s);
+            }
+            return playlist;
         }
     }
 }

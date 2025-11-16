@@ -138,25 +138,65 @@ namespace Group03.MusicPlayerApp.Views
 
         public void LoadLyrics(string? lyricsText)
         {
-            _currentIndex = -1;
-            _lyricLines.Clear();
-
-            if (string.IsNullOrWhiteSpace(lyricsText))
+            // Ensure we operate on UI thread because _lyricLines is bound to UI
+            if (!Dispatcher.CheckAccess())
             {
-                AddPlaceholderLine();
+                Dispatcher.Invoke(() => LoadLyrics(lyricsText));
                 return;
             }
 
-            var parsed = ParseLrc(lyricsText);
-            if (parsed.Count == 0)
+            try
             {
-                AddPlaceholderLine();
-                return;
-            }
+                // Stop timer to avoid ticks while we modify the collection
+                _lyricsTimer.Stop();
 
-            foreach (var line in parsed)
+                _currentIndex = -1;
+
+                // Clear collection safely on UI thread
+                _lyricLines.Clear();
+                ResetActiveLineState();
+
+                if (string.IsNullOrWhiteSpace(lyricsText))
+                {
+                    AddPlaceholderLine();
+                }
+                else
+                {
+                    var parsed = ParseLrc(lyricsText);
+                    if (parsed.Count == 0)
+                    {
+                        AddPlaceholderLine();
+                    }
+                    else
+                    {
+                        foreach (var line in parsed)
+                        {
+                            _lyricLines.Add(line);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                _lyricLines.Add(line);
+                // Swallow any exception to avoid crashing the app; log for debugging
+                System.Diagnostics.Debug.WriteLine($"[NowPlayingView] LoadLyrics error: {ex}");
+                // Fallback to placeholder
+                try
+                {
+                    _lyricLines.Clear();
+                    AddPlaceholderLine();
+                }
+                catch { }
+            }
+            finally
+            {
+                // If lyrics panel visible, start syncing
+                if (_isLyricsVisible && _isInitialized && _playerVm != null && _lyricLines.Count > 0)
+                {
+                    _currentIndex = -1;
+                    _lyricsTimer.Stop();
+                    _lyricsTimer.Start();
+                }
             }
         }
 
@@ -252,39 +292,48 @@ namespace Group03.MusicPlayerApp.Views
 
         private void LyricsTimer_Tick(object? sender, EventArgs e)
         {
-            if (_playerVm == null || _lyricLines.Count == 0)
-                return;
-
-            var currentTime = _playerVm.CurrentPosition;
-            var newIndex = -1;
-
-            for (int i = _lyricLines.Count - 1; i >= 0; i--)
+            try
             {
-                if (_lyricLines[i].Time <= currentTime)
+                if (_playerVm == null || _lyricLines.Count == 0)
+                    return;
+
+                var currentTime = _playerVm.CurrentPosition;
+                var newIndex = -1;
+
+                // Walk backwards to find last line <= currentTime
+                for (int i = _lyricLines.Count - 1; i >= 0; i--)
                 {
-                    newIndex = i;
-                    break;
+                    if (_lyricLines[i].Time <= currentTime)
+                    {
+                        newIndex = i;
+                        break;
+                    }
+                }
+
+                if (newIndex == _currentIndex)
+                    return;
+
+                if (_currentIndex >= 0 && _currentIndex < _lyricLines.Count)
+                {
+                    _lyricLines[_currentIndex].IsActive = false;
+                }
+
+                _currentIndex = newIndex;
+
+                if (newIndex >= 0 && newIndex < _lyricLines.Count)
+                {
+                    _lyricLines[newIndex].IsActive = true;
+
+                    if (_isScrollMode)
+                    {
+                        ScrollToLyricLine(_lyricLines[newIndex]);
+                    }
                 }
             }
-
-            if (newIndex == _currentIndex)
-                return;
-
-            if (_currentIndex >= 0 && _currentIndex < _lyricLines.Count)
+            catch (Exception ex)
             {
-                _lyricLines[_currentIndex].IsActive = false;
-            }
-
-            _currentIndex = newIndex;
-
-            if (newIndex >= 0)
-            {
-                _lyricLines[newIndex].IsActive = true;
-
-                if (_isScrollMode)
-                {
-                    ScrollToLyricLine(_lyricLines[newIndex]);
-                }
+                // Prevent exceptions from bubbling up and crashing app
+                System.Diagnostics.Debug.WriteLine($"[NowPlayingView] LyricsTimer_Tick error: {ex}");
             }
         }
 
