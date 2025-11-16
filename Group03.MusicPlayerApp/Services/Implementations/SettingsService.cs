@@ -1,4 +1,4 @@
-using System;
+Ôªøusing System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -9,21 +9,20 @@ using Group03.MusicPlayerApp.Data.Entities;
 using Group03.MusicPlayerApp.Helpers;
 using Group03.MusicPlayerApp.Models;
 using Group03.MusicPlayerApp.Services.Contracts;
-using MaterialDesignThemes.Wpf;
 
 namespace Group03.MusicPlayerApp.Services.Implementations
 {
     /// <summary>
-    /// Implementation cho qu?n l˝ c‡i ??t ?ng d?ng.
-    /// Owner: Th‡nh viÍn 6 (Data & Settings)
+    /// Implementation cho qu?n l√Ω c√†i ??t ?ng d?ng.
+    /// Owner: Th√†nh vi√™n 6 (Data & Settings)
     /// 
     /// LOGIC:
-    /// - App ch? cÛ 1 settings record (Id = 1)
+    /// - App ch? c√≥ 1 settings record (Id = 1)
     /// - Load settings khi kh?i ??ng, cache trong memory
     /// - Save settings khi user thay ??i
     /// - Apply theme/language/fontsize ngay l?p t?c
     /// 
-    /// ? FIX: D˘ng IServiceScopeFactory ?? tr·nh DbContext threading issue
+    /// ? FIX: D√πng IServiceScopeFactory ?? tr√°nh DbContext threading issue
     /// </summary>
     public class SettingsService : ISettingsService
     {
@@ -41,7 +40,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
 
         /// <summary>
         /// Load settings t? database.
-        /// N?u ch?a cÛ, t?o m?i v?i gi· tr? m?c ??nh.
+        /// N?u ch?a c√≥, t?o m?i v?i gi√° tr? m?c ??nh.
         /// </summary>
         public async Task<AppSettings> LoadSettingsAsync()
         {
@@ -50,13 +49,13 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                 using var scope = _scopeFactory.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<MusicPlayerDbContext>();
 
-                // TÏm settings record (ch? cÛ 1 record duy nh?t v?i Id = 1)
+                // T√¨m settings record (ch? c√≥ 1 record duy nh?t v?i Id = 1)
                 var entity = await dbContext.AppSettings
           .FirstOrDefaultAsync(s => s.Id == 1);
 
                 if (entity == null)
                 {
-                    // Ch?a cÛ settings ? t?o m?i v?i gi· tr? m?c ??nh
+                    // Ch?a c√≥ settings ? t?o m?i v?i gi√° tr? m?c ??nh
                     System.Diagnostics.Debug.WriteLine("[SettingsService] No settings found. Creating default settings...");
 
                     entity = new AppSettingsEntity
@@ -82,7 +81,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                     System.Diagnostics.Debug.WriteLine("[SettingsService] Default settings created and saved.");
                 }
 
-                // Map entity ? model v‡ cache
+                // Map entity ? model v√† cache
                 _currentSettings = EntityModelMapper.ToModel(entity);
 
                 System.Diagnostics.Debug.WriteLine($"[SettingsService] Settings loaded - Theme: {_currentSettings.Theme}, Language: {_currentSettings.Language}");
@@ -93,7 +92,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
             {
                 System.Diagnostics.Debug.WriteLine($"[SettingsService] ERROR loading settings: {ex.Message}");
 
-                // Fallback: tr? v? settings m?c ??nh (khÙng l?u v‡o DB)
+                // Fallback: tr? v? settings m?c ??nh (kh√¥ng l?u v√†o DB)
                 _currentSettings = new AppSettings
                 {
                     Id = 1,
@@ -116,7 +115,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         }
 
         /// <summary>
-        /// L?u settings v‡o database.
+        /// L?u settings v√†o database.
         /// </summary>
         public async Task SaveSettingsAsync(AppSettings settings)
         {
@@ -143,7 +142,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                 }
                 else
                 {
-                    // ThÍm m?i (tr??ng h?p hi?m khi x?y ra)
+                    // Th√™m m?i (tr??ng h?p hi?m khi x?y ra)
                     dbContext.AppSettings.Add(entity);
                 }
 
@@ -162,7 +161,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         }
 
         /// <summary>
-        /// Reset v? gi· tr? m?c ??nh.
+        /// Reset v? gi√° tr? m?c ??nh.
         /// </summary>
         public async Task ResetToDefaultAsync()
         {
@@ -206,7 +205,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         // ==================== SPECIFIC OPERATIONS ====================
 
         /// <summary>
-        /// ¡p d?ng theme (Dark/Light) cho ?ng d?ng.
+        /// √Åp d?ng theme (Dark/Light) cho ?ng d?ng.
         /// S? d?ng MaterialDesignThemes ?? switch theme.
         /// </summary>
         public void ApplyTheme(string theme)
@@ -218,38 +217,19 @@ namespace Group03.MusicPlayerApp.Services.Implementations
 
                 System.Diagnostics.Debug.WriteLine($"[SettingsService] Applying theme: {theme}");
 
-                // ? FIX: Ki?m tra Application.Current khÙng null v‡ ?ang trÍn UI thread
+                // ? FIX: Ki?m tra Application.Current kh√¥ng null v√† ?ang tr√™n UI thread
                 if (Application.Current == null)
                 {
                     System.Diagnostics.Debug.WriteLine("[SettingsService] Application.Current is null, skipping theme apply.");
                     return;
                 }
 
-                // ? IMPLEMENT THEME SWITCHING v?i MaterialDesign
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    try
-                    {
-                        var paletteHelper = new PaletteHelper();
-                        var currentTheme = paletteHelper.GetTheme();
+                var targetTheme = theme.Equals("Dark", StringComparison.OrdinalIgnoreCase)
+                    ? AppTheme.Dark
+                    : AppTheme.Light;
 
-                        // Set base theme (Light or Dark)
-                        var baseTheme = theme.Equals("Dark", StringComparison.OrdinalIgnoreCase)
-                        ? BaseTheme.Dark
-                        : BaseTheme.Light;
-
-                        currentTheme.SetBaseTheme(baseTheme);
-
-                        // Apply theme
-                        paletteHelper.SetTheme(currentTheme);
-
-                        System.Diagnostics.Debug.WriteLine($"[SettingsService] Theme applied successfully: {theme}");
-                    }
-                    catch (Exception innerEx)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"[SettingsService] ERROR in Dispatcher.Invoke: {innerEx.Message}");
-                    }
-                });
+                ThemeManager.ApplyTheme(targetTheme);
+                System.Diagnostics.Debug.WriteLine($"[SettingsService] Theme applied successfully: {targetTheme}");
             }
             catch (Exception ex)
             {
@@ -258,8 +238,8 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         }
 
         /// <summary>
-        /// ¡p d?ng ngÙn ng? cho ?ng d?ng.
-        /// Thay ??i Culture v‡ ResourceDictionary.
+        /// √Åp d?ng ng√¥n ng? cho ?ng d?ng.
+        /// Thay ??i Culture v√† ResourceDictionary.
         /// </summary>
         public void ApplyLanguage(string language)
         {
@@ -275,8 +255,8 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                 System.Threading.Thread.CurrentThread.CurrentCulture = culture;
                 System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
 
-                // TODO: Load language resource dictionary khi cÛ
-                // VÌ d?: Resources/Languages/vi-VN.xaml, en-US.xaml
+                // TODO: Load language resource dictionary khi c√≥
+                // V√≠ d?: Resources/Languages/vi-VN.xaml, en-US.xaml
 
                 System.Diagnostics.Debug.WriteLine($"[SettingsService] Language applied: {language}");
             }
@@ -287,19 +267,19 @@ namespace Group03.MusicPlayerApp.Services.Implementations
         }
 
         /// <summary>
-        /// ¡p d?ng font size cho ?ng d?ng.
+        /// √Åp d?ng font size cho ?ng d?ng.
         /// Set resources ?? t?t c? controls bind ???c.
         /// </summary>
         public void ApplyFontSize(int fontSize)
         {
             try
             {
-                // Clamp gi· tr? h?p l?
+                // Clamp gi√° tr? h?p l?
                 fontSize = Math.Clamp(fontSize, 10, 20);
 
                 System.Diagnostics.Debug.WriteLine($"[SettingsService] Applying font size: {fontSize}");
 
-                // ? FIX: Ki?m tra Application.Current khÙng null
+                // ? FIX: Ki?m tra Application.Current kh√¥ng null
                 if (Application.Current == null)
                 {
                     System.Diagnostics.Debug.WriteLine("[SettingsService] Application.Current is null, skipping font size apply.");
