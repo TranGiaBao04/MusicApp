@@ -198,7 +198,7 @@
             <!-- Recommended for you Section -->
             <StackPanel Margin="32,0,32,24">
                 <Grid Margin="0,0,0,20">
-                    <TextBlock Text="Recommended for you" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock Text="Recommended for you" FontSize="20" FontWeight="Bold" Foreground="MediumPurple"/>
                     <Button Style="{StaticResource MaterialDesignFlatButton}"
                             HorizontalAlignment="Right" Foreground="#8B5CF6"
                             Content="See all →" Padding="8,4"/>
