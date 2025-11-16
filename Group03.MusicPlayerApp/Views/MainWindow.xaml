@@ -39,14 +39,12 @@
             <GradientStop Color="#3B82F6" Offset="1"/>
         </LinearGradientBrush>
 
-        <!-- ✅ THÊM: Custom ScrollBar Style (giống LibraryView) -->
+        <!-- Custom ScrollBar Thumb -->
         <Style x:Key="CustomScrollBarThumb" TargetType="{x:Type Thumb}">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border Background="{TemplateBinding Background}" 
-                                CornerRadius="4"
-                                Margin="2,0"/>
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Margin="2,0"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -138,28 +136,26 @@
         <Style x:Key="ActiveMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
             <Setter Property="Background">
                 <Setter.Value>
- <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-       <GradientStop Color="#A78BFA" Offset="0"/>
-  <GradientStop Color="#818CF8" Offset="1"/>
-            </LinearGradientBrush>
-        </Setter.Value>
-    </Setter>
-    <Setter Property="Foreground" Value="White"/>
-    <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-   <!--  Làm sáng background nhưng GIỮ FOREGROUND WHITE -->
-    <Setter Property="Background">
-      <Setter.Value>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-     <GradientStop Color="#B69BFC" Offset="0"/>
-            <GradientStop Color="#929DFA" Offset="1"/>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#A78BFA" Offset="0"/>
+                        <GradientStop Color="#818CF8" Offset="1"/>
                     </LinearGradientBrush>
-   </Setter.Value>
+                </Setter.Value>
             </Setter>
-            <!--  ĐẢM BẢO text vẫn thấy -->
-          <Setter Property="Foreground" Value="SlateGray"/>
-        </Trigger>
-    </Style.Triggers>
+            <Setter Property="Foreground" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background">
+                        <Setter.Value>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#B69BFC" Offset="0"/>
+                                <GradientStop Color="#929DFA" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Foreground" Value="SlateGray"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
@@ -231,26 +227,13 @@
                         </StackPanel>
                     </Button>
 
-                    <Button x:Name="ProfileButton"
+                    <Button x:Name="PlayQueueButton"
                             Style="{StaticResource InactiveMenuButtonStyle}"
                             Margin="0,0,0,4"
-                            Click="ProfileButton_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="AccountCircle" Width="20" Height="20"/>
-                            <TextBlock Text="Profile" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button x:Name="NotificationsButton"
-                            Style="{StaticResource InactiveMenuButtonStyle}"
-                            Margin="0,0,0,4"
-                            Click="NotificationsButton_Click">
+                            Click="PlayQueueButton_Click">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="Bell" Width="20" Height="20"/>
-                            <TextBlock Text="Notifications" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                            <Border Background="#EF4444" CornerRadius="10" Padding="6,2" Margin="8,0,0,0">
-                                <TextBlock Text="1" Foreground="White" FontSize="10" FontWeight="Bold"/>
-                            </Border>
+                            <TextBlock Text="Play Queue" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 

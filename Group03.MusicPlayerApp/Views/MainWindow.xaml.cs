@@ -180,10 +180,27 @@ namespace Group03.MusicPlayerApp.Views
             SetActiveMenuButton((Button)sender);
         }
 
-        private void NotificationsButton_Click(object sender, RoutedEventArgs e)
+        private void PlayQueueButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("You have 1 new notification!", "Notifications", MessageBoxButton.OK, MessageBoxImage.Information);
-            SetActiveMenuButton((Button)sender);
+            try
+            {
+                // Instead of opening a separate PlayQueue window, show inline queue in center
+                var inlineQueue = new InlinePlayQueue
+                {
+                    DataContext = _playerViewModel
+                };
+
+                // Ensure the player's queue is up-to-date
+                _playerViewModel.RefreshQueue();
+
+                LibraryScrollViewer.Content = inlineQueue;
+                SetActiveMenuButton((Button)sender);
+                System.Diagnostics.Debug.WriteLine("[MainWindow] Switched center content to InlinePlayQueue.");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MainWindow] ❌ Failed to open InlinePlayQueue: {ex}");
+            }
         }
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
