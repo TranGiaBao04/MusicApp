@@ -126,8 +126,8 @@ Background="#E0E7FF"
 
        <StackPanel Grid.Column="1" VerticalAlignment="Center">
        <TextBlock Text="{Binding Name}" 
-          FontSize="14" 
-       FontWeight="SemiBold"/>
+         FontSize="14" 
+       FontWeight="SemiBold" Foreground="#111827"/>
            <TextBlock FontSize="12" Foreground="#6B7280">
      <Run Text="{Binding Songs.Count, Mode=OneWay}"/>
           <Run Text=" songs"/>
@@ -138,28 +138,31 @@ Background="#E0E7FF"
      </DataTemplate>
       </ListBox.ItemTemplate>
            <ListBox.ItemContainerStyle>
-        <Style TargetType="ListBoxItem">
- <Setter Property="Template">
-  <Setter.Value>
-      <ControlTemplate TargetType="ListBoxItem">
-       <Border x:Name="Border" 
-                Background="Transparent" 
-     CornerRadius="6" 
-    Margin="0,2">
-     <ContentPresenter/>
-    </Border>
-               <ControlTemplate.Triggers>
-             <Trigger Property="IsSelected" Value="True">
-               <Setter TargetName="Border" Property="Background" Value="#EDE9FE"/>
-           </Trigger>
-   <Trigger Property="IsMouseOver" Value="True">
-       <Setter TargetName="Border" Property="Background" Value="#F3F4F6"/>
-   </Trigger>
-            </ControlTemplate.Triggers>
-              </ControlTemplate>
-    </Setter.Value>
-             </Setter>
-    </Style>
+         <Style TargetType="ListBoxItem">
+   <Setter Property="Template">
+    <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Border" 
+                  Background="Transparent" 
+       CornerRadius="6" 
+      Margin="0,2" BorderBrush="#F3F4F6" BorderThickness="1">
+       <ContentPresenter/>
+      </Border>
+                 <ControlTemplate.Triggers>
+               <Trigger Property="IsSelected" Value="True">
+                 <Setter TargetName="Border" Property="Background" Value="#EDE9FE"/>
+                 <Setter TargetName="Border" Property="BorderBrush" Value="#8B5CF6"/>
+                 <Setter TargetName="Border" Property="BorderThickness" Value="2"/>
+             </Trigger>
+     <Trigger Property="IsMouseOver" Value="True">
+         <Setter TargetName="Border" Property="Background" Value="#F9FAFB"/>
+         <Setter TargetName="Border" Property="BorderBrush" Value="#E5E7EB"/>
+     </Trigger>
+              </ControlTemplate.Triggers>
+                </ControlTemplate>
+      </Setter.Value>
+               </Setter>
+      </Style>
              </ListBox.ItemContainerStyle>
           </ListBox>
 

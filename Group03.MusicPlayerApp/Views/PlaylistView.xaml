@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Group03.MusicPlayerApp.Views"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:converters="clr-namespace:Group03.MusicPlayerApp.Converters"
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="1000"
@@ -24,7 +25,7 @@
 
         <!-- ==================== HEADER ==================== -->
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <TextBlock Text="Playlists Songs" FontSize="28" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Playlists Songs" Foreground="MediumPurple" FontSize="28" FontWeight="Bold" Margin="0,0,0,10"/>
 
             <!-- Create New Playlist -->
             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -155,13 +156,14 @@
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="Transparent"/>
-                                            <Setter Property="BorderBrush" Value="Transparent"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
+                                            <Setter Property="BorderBrush" Value="#F3F4F6"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="#F3F4F6"/>
+                                                    <Setter Property="Background" Value="#F9FAFB"/>
+                                                    <Setter Property="BorderBrush" Value="#E5E7EB"/>
                                                 </Trigger>
-                                                <!-- ✅ THÊM: Highlight playlist đang được chọn -->
+                                                <!-- Highlight playlist when selected (keeps existing behavior) -->
                                                 <DataTrigger Value="True">
                                                     <DataTrigger.Binding>
                                                         <MultiBinding Converter="{StaticResource IsSelectedPlaylistConverter}">
@@ -177,7 +179,7 @@
                                         </Style>
                                     </Border.Style>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="#111827"/>
                                         <TextBlock FontSize="12" Foreground="#6B7280" Margin="0,2,0,0">
        <Run Text="{Binding Songs.Count, Mode=OneWay}"/>
            <Run Text=" songs"/>
@@ -305,125 +307,98 @@
 
                     <!-- ===== CONTENT AREA (có scroll) ===== -->
                     <Grid Grid.Row="1">
-                        <!-- Songs List -->
-                        <ItemsControl ItemsSource="{Binding SelectedPlaylistSongs}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
- <Border Padding="10,8" 
-      CornerRadius="6"
-                 Margin="0,2"
-       Cursor="Hand"
-    MouseLeftButtonDown="SongItem_DoubleClick"
-      Tag="{Binding}">
-          <Border.Style>
-        <Style TargetType="Border">
-             <Setter Property="Background" Value="Transparent"/>
-  <Setter Property="BorderBrush" Value="Transparent"/>
-              <Setter Property="BorderThickness" Value="2"/>
-             <Style.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#F3F4F6"/>
-         </Trigger>
-     <!-- ✅ THÊM: Highlight bài đang phát -->
-         <DataTrigger Value="True">
-        <DataTrigger.Binding>
-     <MultiBinding Converter="{StaticResource IsCurrentSongConverter}">
-          <Binding />
-          <Binding Path="DataContext.PlayerViewModel.CurrentSong" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-      </MultiBinding>
-     </DataTrigger.Binding>
-      <Setter Property="Background" Value="#EDE9FE"/>
-  <Setter Property="BorderBrush" Value="#8B5CF6"/>
-           <Setter Property="BorderThickness" Value="2"/>
-      </DataTrigger>
-       </Style.Triggers>
-    </Style>
-     </Border.Style>
+                        <!-- Songs List (styled like LibraryView) -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0" MaxHeight="500">
+                            <ListView ItemsSource="{Binding SelectedPlaylistSongs}" Background="Transparent" BorderThickness="0">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8" Padding="12" Background="White" CornerRadius="8" Cursor="Hand">
+                                            <Border.InputBindings>
+                                                <MouseBinding MouseAction="LeftDoubleClick"
+                                                              Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
+                                                              CommandParameter="{Binding}"/>
+                                            </Border.InputBindings>
 
-         <!-- Context Menu -->
-       <Border.ContextMenu>
-<ContextMenu>
-        <MenuItem Header=" ▶️  Play Now"
-     Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
-        CommandParameter="{Binding}"/>
-           <Separator/>
-      <MenuItem Header="🗑️ Remove from Playlist"
-         Command="{Binding DataContext.RemoveSongFromPlaylistCommand, Source={x:Reference PlaylistViewRoot}}"
-   CommandParameter="{Binding}"/>
-    </ContextMenu>
-    </Border.ContextMenu>
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header=" ▶️ Play Now"
+                                                              Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
+                                                              CommandParameter="{Binding}"/>
+                                                    <MenuItem Header="🗑️ Remove from Playlist"
+                                                              Command="{Binding DataContext.RemoveSongFromPlaylistCommand, Source={x:Reference PlaylistViewRoot}}"
+                                                              CommandParameter="{Binding}"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
 
-          <Grid>
-         <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="250"/>
-            <!-- Title -->
-        <ColumnDefinition Width="200"/>
-        <!-- Artist -->
-      <ColumnDefinition Width="115"/>
-          <!-- Duration -->
-             <ColumnDefinition Width="115"/>
-        <!-- Actions -->
-        </Grid.ColumnDefinitions>
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="BorderBrush" Value="#F3F4F6"/>
+                                                    <Setter Property="BorderThickness" Value="1"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#F9FAFB"/>
+                                                            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                                                        </Trigger>
+                                                        <DataTrigger Value="True">
+                                                            <DataTrigger.Binding>
+                                                                <MultiBinding Converter="{StaticResource IsCurrentSongConverter}">
+                                                                    <Binding />
+                                                                    <Binding Path="DataContext.PlayerViewModel.CurrentSong" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                </MultiBinding>
+                                                            </DataTrigger.Binding>
+                                                            <Setter Property="Background" Value="#EDE9FE"/>
+                                                            <Setter Property="BorderBrush" Value="#8B5CF6"/>
+                                                            <Setter Property="BorderThickness" Value="2"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
 
-    <!-- Title -->
-                <TextBlock Grid.Column="0"
-    Text="{Binding Title}"
-      FontWeight="SemiBold"
-          VerticalAlignment="Center"
-           Padding="5,0,0,0"
-         TextTrimming="CharacterEllipsis"/>
+                                            <Grid Height="60">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
 
-           <!-- Artist -->
-     <TextBlock Grid.Column="1"
-        Text="{Binding Artist}"
-   Foreground="#6B7280"
-     VerticalAlignment="Center"
-           Padding="5,0,0,0"
-  TextTrimming="CharacterEllipsis"/>
+                                                <Border Grid.Column="0" Width="48" Height="48" Background="#E0E7FF" CornerRadius="6">
+                                                    <materialDesign:PackIcon Kind="Music" Foreground="#8B5CF6" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
 
-   <!-- Duration -->
-     <TextBlock Grid.Column="2"
-  Text="{Binding Duration, Converter={StaticResource TimeSpanStringConverter}}"
-  Foreground="#6B7280"
-          VerticalAlignment="Center"
-       HorizontalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="#111827"/>
+                                                    <TextBlock Text="{Binding Artist}" FontSize="13" Foreground="#6B7280" Margin="0,2,0,0"/>
+                                                </StackPanel>
 
-   <!-- Actions -->
-   <StackPanel Grid.Column="3"
-Orientation="Horizontal"
-        HorizontalAlignment="Center"
-  VerticalAlignment="Center"
-            Margin="0,0,6,0">
-    <Button Content="▶️"
-        Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}"
-   CommandParameter="{Binding}"
-      Background="Transparent"
-           Foreground="#8B5CF6"
-          BorderThickness="0"
-   Cursor="Hand"
-   FontSize="14"
-              Padding="2"
-           Margin="0,0,6,0"
-       ToolTip="Play song"
-   Focusable="False"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Duration, Converter={StaticResource TimeSpanStringConverter}}" FontSize="13" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="16,0"/>
 
-            <Button Content="🗑️"
-        Command="{Binding DataContext.RemoveSongFromPlaylistCommand, Source={x:Reference PlaylistViewRoot}}"
-        CommandParameter="{Binding}"
-     Background="Transparent"
-         Foreground="#EF4444"
-    BorderThickness="0"
-     Cursor="Hand"
-  FontSize="12"
-     Padding="2"
-     ToolTip="Remove from playlist"
-   Focusable="False"/>
-         </StackPanel>
-   </Grid>
-        </Border>
-         </DataTemplate>
-     </ItemsControl.ItemTemplate>
- </ItemsControl>
+                                                <Button Grid.Column="3" Style="{StaticResource MaterialDesignFloatingActionMiniButton}" Background="#8B5CF6" BorderBrush="#8B5CF6" Command="{Binding DataContext.PlaySongCommand, Source={x:Reference PlaylistViewRoot}}" CommandParameter="{Binding}" Width="36" Height="36" ToolTip="Play">
+                                                    <materialDesign:PackIcon Kind="Play" Width="16" Height="16" Foreground="White"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="0"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListViewItem">
+                                                    <ContentPresenter/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                            </ListView>
+                        </ScrollViewer>
 
                         <!-- Empty State -->
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
