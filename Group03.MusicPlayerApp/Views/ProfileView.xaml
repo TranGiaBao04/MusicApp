@@ -3,11 +3,106 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:Group03.MusicPlayerApp.Converters"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              mc:Ignorable="d"
-             Background="Transparent">
+             Background="Transparent"
+             x:Name="ProfileViewRoot">
+
+    <UserControl.Resources>
+        <converters:TimeSpanToStringConverter x:Key="TimeSpanToStringConverter"/>
+        <converters:FavoriteToTextConverter x:Key="FavoriteToTextConverter"/>
+        <converters:FavoriteToIconConverter x:Key="FavoriteToIconConverter"/>
+
+        <LinearGradientBrush x:Key="PurpleGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#A78BFA" Offset="0"/>
+            <GradientStop Color="#818CF8" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="CustomScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="4"
+                                Margin="2,0"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CustomScrollBar" TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Background" Value="#F3F4F6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" 
+                                    CornerRadius="5"
+                                    Margin="2"/>
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource CustomScrollBarThumb}">
+                                        <Thumb.Background>
+                                            <SolidColorBrush Color="#8B5CF6"/>
+                                        </Thumb.Background>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PART_Track" Property="Thumb.Background">
+                                    <Setter.Value>
+                                        <SolidColorBrush Color="#7C3AED"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CustomScrollViewer" TargetType="{x:Type ScrollViewer}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ScrollContentPresenter Grid.Column="0"
+                                CanContentScroll="{TemplateBinding CanContentScroll}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
+                                Margin="{TemplateBinding Padding}" />
+
+                            <ScrollBar Grid.Column="1" 
+                                       x:Name="PART_VerticalScrollBar"
+                                       Style="{StaticResource CustomScrollBar}"
+                                       Orientation="Vertical"
+                                       Value="{TemplateBinding VerticalOffset}"
+                                       Maximum="{TemplateBinding ScrollableHeight}"
+                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                       Margin="4,0,4,0"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
     <Grid>
         <Border Background="White" CornerRadius="12" Padding="24" BorderBrush="#E5E7EB" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect Color="#000" Opacity="0.03" BlurRadius="12" ShadowDepth="0"/>
+            </Border.Effect>
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
                     <Border Width="72" Height="72" Background="#F3F4F6" CornerRadius="36" HorizontalAlignment="Left">
@@ -15,13 +110,13 @@
                     </Border>
 
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DisplayName}" FontSize="18" Foreground="#6B7280" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding DisplayName}" FontSize="18" Foreground="#111827" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Email}" Foreground="#6B7280" FontSize="13"/>
                     </StackPanel>
                 </StackPanel>
 
-                <TextBlock Text="About" FontWeight="SemiBold" Margin="0,6,0,6"/>
-                <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" Foreground="#374151" Margin="0,0,0,12"/>
+                <TextBlock Text="About" FontWeight="SemiBold" Margin="0,6,0,6" Foreground="#111827"/>
+                <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" Foreground="#6B7280" Margin="0,0,0,12"/>
 
                 <Grid Margin="0,8,0,16">
                     <Grid.ColumnDefinitions>
@@ -48,43 +143,146 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,24">
                     <Button Content="Logout" Width="120" Height="36" 
-                            Style="{StaticResource MaterialDesignFlatButton}" 
-                            Background="#7C3AED" Foreground="White"
+                            Style="{StaticResource MaterialDesignRaisedButton}" 
+                            Background="{StaticResource PurpleGradient}" Foreground="White"
                             Command="{Binding LogoutCommand}"/>
                 </StackPanel>
 
                 <!-- User's Songs Section -->
-                <TextBlock Text="My Songs" FontWeight="SemiBold" FontSize="16" Margin="0,12,0,8"/>
-                <Border Background="#F9FAFB" CornerRadius="8" Padding="12" Margin="0,0,0,16">
-                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding UserSongs}">
-                            <ItemsControl.ItemTemplate>
+                <TextBlock Text="My Songs" FontWeight="Bold" FontSize="20" Margin="0,12,0,8" Foreground="#111827"/>
+                <Border Background="White" CornerRadius="8" Padding="12" Margin="0,0,0,16">
+                    <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Visible" Style="{StaticResource CustomScrollViewer}">
+                        <ListView x:Name="ProfileSongsListView"
+                                  ItemsSource="{Binding UserSongs}"
+                                  Background="Transparent"
+                                  BorderThickness="0"
+                                  Margin="0"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled">
+
+                            <ListView.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" Foreground="#111827"/>
-                                            <TextBlock Text="{Binding Artist}" Foreground="#6B7280" FontSize="12"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,0,0">
-                                            <TextBlock Text="{Binding Duration, StringFormat=mm\:ss}" Foreground="#6B7280" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <Button Command="{Binding DataContext.PlaySongCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    <Border Margin="0,0,0,8" Padding="12" Background="White"
+                                            CornerRadius="8" Cursor="Hand">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftDoubleClick"
+                                                        Command="{Binding DataContext.PlaySongCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+
+                                        <Border.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header=" ▶️ Play Now"
+                                                    Command="{Binding DataContext.PlaySongCommand, Source={x:Reference ProfileViewRoot}}"
+                                                    CommandParameter="{Binding}"/>
+                                                <MenuItem Header="➕ Add to Playlist"
+                                                    Command="{Binding DataContext.AddToPlaylistCommand, Source={x:Reference ProfileViewRoot}}"
+                                                    CommandParameter="{Binding}"/>
+                                                <MenuItem Command="{Binding DataContext.AddToFavoriteCommand, Source={x:Reference ProfileViewRoot}}"
+                                                    CommandParameter="{Binding}">
+                                                    <MenuItem.Header>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <materialDesign:PackIcon Kind="{Binding IsFavorite, Converter={StaticResource FavoriteToIconConverter}}"
+                                                        Width="16" Height="16" 
+                                                        VerticalAlignment="Center"
+                                                        Margin="0,0,8,0"/>
+                                                            <TextBlock Text="{Binding IsFavorite, Converter={StaticResource FavoriteToTextConverter}}" 
+                                                        VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </MenuItem.Header>
+                                                </MenuItem>
+
+                                                <MenuItem Header="⏭️ Play Next"
+                                                    Command="{Binding DataContext.PlayNextCommand, Source={x:Reference ProfileViewRoot}}"
+                                                    CommandParameter="{Binding}"/>
+                                                <Separator/>
+                                                <MenuItem Header="🗑️ Delete Song"
+              Command="{Binding DataContext.DeleteSongCommand, Source={x:Reference ProfileViewRoot}}"
+         CommandParameter="{Binding}"
+ Foreground="#EF4444"/>
+                                                <MenuItem Header="📁 Open File Location"
+                                                    Command="{Binding DataContext.OpenFileLocationCommand, Source={x:Reference ProfileViewRoot}}"
+                                                    CommandParameter="{Binding}"/>
+                                            </ContextMenu>
+                                        </Border.ContextMenu>
+
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="#F3F4F6"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#F9FAFB"/>
+                                                        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+
+                                        <Grid Height="60">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Width="48" Height="48"
+                                                    Background="#E0E7FF" CornerRadius="6">
+                                                <materialDesign:PackIcon Kind="Music" Foreground="#8B5CF6"
+                                                                         Width="24" Height="24"
+                                                                         HorizontalAlignment="Center"
+                                                                         VerticalAlignment="Center"/>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="#111827"/>
+                                                <TextBlock Text="{Binding Artist}"
+                                                           FontSize="13" Foreground="#6B7280"
+                                                           Margin="0,2,0,0"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding Duration, Converter={StaticResource TimeSpanToStringConverter}}"
+                                                       FontSize="13"
+                                                       Foreground="#9CA3AF"
+                                                       VerticalAlignment="Center"
+                                                       Margin="16,0"/>
+
+                                            <Button Grid.Column="3"
+                                                    Style="{StaticResource MaterialDesignFloatingActionMiniButton}"
+                                                    Background="{StaticResource PurpleGradient}"
+                                                    BorderBrush="{StaticResource PurpleGradient}"
+                                                    Command="{Binding DataContext.PlaySongCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
-                                                    Content="▶️"
-                                                    Background="Transparent"
-                                                    Foreground="#8B5CF6"
-                                                    BorderThickness="0"
-                                                    Padding="6,2"
-                                                    Cursor="Hand"
-                                                    ToolTip="Play"/>
-                                        </StackPanel>
-                                    </Grid>
+                                                    Width="36" Height="36"
+                                                    ToolTip="Play">
+                                                <materialDesign:PackIcon Kind="Play" Width="16" Height="16" Foreground="White"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </ListView.ItemTemplate>
+
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListViewItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                        </ListView>
                     </ScrollViewer>
                 </Border>
 

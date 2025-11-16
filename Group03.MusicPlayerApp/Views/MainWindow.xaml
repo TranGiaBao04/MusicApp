@@ -214,6 +214,7 @@
                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                              Margin="0,0,0,24"
                              Background="#F3F4F6"
+                             Foreground="Black"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
 
                     <!-- Menu Section -->
