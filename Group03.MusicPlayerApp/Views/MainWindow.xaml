@@ -549,7 +549,8 @@
                 Height="90"
                 BorderThickness="0,1,0,0" 
                 BorderBrush="#E5E7EB"
-                x:Name="PlayerViewBorder">
+                x:Name="PlayerViewBorder"
+                Visibility="{Binding PlayerViewModel.CurrentSong, Converter={StaticResource NullToVisibilityConverter}}">
             <!-- Content sẽ được set từ code-behind -->
         </Border>
 
