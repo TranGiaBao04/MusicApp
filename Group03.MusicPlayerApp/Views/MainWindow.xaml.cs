@@ -27,7 +27,20 @@ namespace Group03.MusicPlayerApp.Views
         private NowPlayingView? _nowPlayingView;
         private bool _isNowPlayingVisible = false;
 
-    public MainWindow(LibraryView libraryView, PlayerView playerView, RecentlyPlayedViewModel recentlyPlayedViewModel, PlayerViewModel playerViewModel, PlaylistView playlistView, LibraryViewModel libraryViewModel, PlaylistViewModel playlistViewModel, FavoriteView favoriteView, FavoriteViewModel favoriteViewModel, VisualizerViewModel visualizerViewModel, SettingsView settingsView, SettingsViewModel settingsViewModel, ProfileView profileView, ProfileViewModel profileViewModel)
+    public MainWindow(LibraryView libraryView,
+    PlayerView playerView,
+    RecentlyPlayedViewModel recentlyPlayedViewModel,
+    PlayerViewModel playerViewModel,
+    PlaylistView playlistView,
+    LibraryViewModel libraryViewModel,
+    PlaylistViewModel playlistViewModel,
+    FavoriteView favoriteView,
+    FavoriteViewModel favoriteViewModel,
+    VisualizerViewModel visualizerViewModel,
+    SettingsView settingsView,
+    SettingsViewModel settingsViewModel,
+    ProfileView profileView,
+    ProfileViewModel profileViewModel)
         {
             InitializeComponent();
 
@@ -46,10 +59,8 @@ namespace Group03.MusicPlayerApp.Views
 
             // Initialize NowPlayingView
             _nowPlayingView = new NowPlayingView { DataContext = playerViewModel };
+            _nowPlayingView.Initialize(playerViewModel);
             _nowPlayingView.CloseRequested += (s, e) => HideNowPlayingView();
-
-            //  Bind waveform data từ VisualizerViewModel
-            _nowPlayingView.SetVisualizerViewModel(visualizerViewModel);
 
             NowPlayingOverlay.Children.Add(_nowPlayingView);
 
@@ -326,6 +337,8 @@ namespace Group03.MusicPlayerApp.Views
         {
             if (!_isNowPlayingVisible) return;
 
+            _nowPlayingView?.StopLyricsSync();
+
             // Slide down animation
             var slideDown = new DoubleAnimation
             {
@@ -362,6 +375,8 @@ namespace Group03.MusicPlayerApp.Views
                 System.Diagnostics.Debug.WriteLine("[MainWindow] ❌ Cannot load lyrics: NowPlayingView or CurrentSong is null");
                 return;
             }
+
+            _nowPlayingView.StopLyricsSync();
 
             //  OPTION 1: Lấy từ database (đã load với encoding đúng khi import)
             var currentSong = _playerViewModel.CurrentSong;

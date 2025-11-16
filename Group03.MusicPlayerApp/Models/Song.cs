@@ -25,6 +25,8 @@ namespace Group03.MusicPlayerApp.Models
         private int _playCount;
         private DateTime _dateAdded;
         private bool _isFavorite;
+        private string? _lyrics;
+        private string? _lyricsPath;
         
         // ==================== PROPERTIES ====================
         
@@ -94,12 +96,20 @@ namespace Group03.MusicPlayerApp.Models
         /// <summary>
         /// Lyrics in LRC format
         /// </summary>
-        public string? Lyrics { get; set; }
+        public string? Lyrics
+        {
+            get => _lyrics;
+            set => SetProperty(ref _lyrics, value);
+        }
 
         /// <summary>
         /// Path to external .lrc file
         /// </summary>
-        public string? LyricsPath { get; set; }
+        public string? LyricsPath
+        {
+            get => _lyricsPath;
+            set => SetProperty(ref _lyricsPath, value);
+        }
 
     /// <summary>
     /// Owner user id (mapped from SongEntity.UserProfileId)

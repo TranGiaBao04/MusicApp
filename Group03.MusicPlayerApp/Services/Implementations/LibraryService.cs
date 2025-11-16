@@ -133,41 +133,7 @@ namespace Group03.MusicPlayerApp.Services.Implementations
                         }
 
                         // ✅ TỰ ĐỘNG TÌM VÀ LOAD FILE .LRC
-                        try
-                        {
-                            // Tìm file .lrc cùng tên với mp3
-                            var lrcPath = Path.ChangeExtension(file, ".lrc");
-
-                            if (File.Exists(lrcPath))
-                            {
-                                // ✅ DETECT ENCODING TỰ ĐỘNG
-                                var detectedEncoding = DetectFileEncoding(lrcPath);
-                                System.Diagnostics.Debug.WriteLine($"[INFO] Detected encoding: {detectedEncoding.EncodingName} for {lrcPath}");
-
-                                // Đọc file với encoding đã detect
-                                var lrcContent = await File.ReadAllTextAsync(lrcPath, detectedEncoding, cancellationToken);
-
-                                if (!string.IsNullOrWhiteSpace(lrcContent))
-                                {
-                                    song.Lyrics = lrcContent;
-                                    song.LyricsPath = lrcPath;
-                                    System.Diagnostics.Debug.WriteLine($"[SUCCESS] Loaded lyrics from: {lrcPath}");
-                                }
-                                else
-                                {
-                                    System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics file is empty: {lrcPath}");
-                                }
-                            }
-                            else
-                            {
-                                System.Diagnostics.Debug.WriteLine($"[INFO] No .lrc file found for: {file}");
-                            }
-                        }
-                        catch (Exception lrcEx)
-                        {
-                            // Không crash nếu không load được lyrics
-                            System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics loading error for {file}: {lrcEx.Message}");
-                        }
+                        await TryLoadLyricsForSongAsync(file, song, folderPath, cancellationToken);
 
                         // Map và lưu vào database
                         var entity = EntityModelMapper.ToEntity(song);
@@ -526,10 +492,10 @@ if (ContainsValidVietnamese(utf8Text))
         }
 
         /// <summary>
-   /// Kiểm tra xem text có chứa ký tự tiếng Việt hợp lệ không
-        /// </summary>
-        private bool ContainsValidVietnamese(string text)
-        {
+       /// Kiểm tra xem text có chứa ký tự tiếng Việt hợp lệ không
+       /// </summary>
+       private bool ContainsValidVietnamese(string text)
+       {
           // Các ký tự tiếng Việt phổ biến (có dấu)
             char[] vietnameseChars = new[] 
  { 
@@ -559,7 +525,93 @@ if (ContainsValidVietnamese(utf8Text))
         }
   }
 
-return false;
+            return false;
+        }
+
+        /// <summary>
+        /// Tìm và load lyrics từ file .lrc có tên tương ứng hoặc nằm trong thư mục Lyrics.
+        /// </summary>
+        private async Task TryLoadLyricsForSongAsync(string mp3Path, Song song, string importRoot, System.Threading.CancellationToken cancellationToken)
+        {
+            try
+            {
+                var lyricsPath = FindLyricsFile(mp3Path, importRoot);
+                if (string.IsNullOrEmpty(lyricsPath))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[INFO] No .lrc file found for: {mp3Path}");
+                    return;
+                }
+
+                var detectedEncoding = DetectFileEncoding(lyricsPath);
+                System.Diagnostics.Debug.WriteLine($"[INFO] Detected encoding: {detectedEncoding.EncodingName} for {lyricsPath}");
+
+                var lrcContent = await File.ReadAllTextAsync(lyricsPath, detectedEncoding, cancellationToken);
+
+                if (string.IsNullOrWhiteSpace(lrcContent))
+                {
+                    System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics file is empty: {lyricsPath}");
+                    return;
+                }
+
+                song.Lyrics = lrcContent;
+                song.LyricsPath = lyricsPath;
+                System.Diagnostics.Debug.WriteLine($"[SUCCESS] Loaded lyrics from: {lyricsPath}");
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception lrcEx)
+            {
+                System.Diagnostics.Debug.WriteLine($"[WARN] Lyrics loading error for {mp3Path}: {lrcEx.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Tìm file lyrics có tên trùng với mp3 trong thư mục hiện tại hoặc folder Lyrics (tại file hoặc gốc).
+        /// </summary>
+        private string? FindLyricsFile(string mp3Path, string importRoot)
+        {
+            if (string.IsNullOrEmpty(mp3Path)) return null;
+            var trackName = Path.GetFileNameWithoutExtension(mp3Path);
+            if (string.IsNullOrEmpty(trackName)) return null;
+
+            var parentDir = Path.GetDirectoryName(mp3Path);
+            var candidateDirs = new List<string>();
+            if (!string.IsNullOrEmpty(parentDir))
+            {
+                candidateDirs.Add(parentDir);
+                candidateDirs.Add(Path.Combine(parentDir, "Lyrics"));
+            }
+
+            if (!string.IsNullOrEmpty(importRoot))
+            {
+                candidateDirs.Add(Path.Combine(importRoot, "Lyrics"));
+            }
+
+            foreach (var dir in candidateDirs.Where(d => !string.IsNullOrEmpty(d)))
+            {
+                var candidate = Path.Combine(dir!, $"{trackName}.lrc");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(importRoot))
+            {
+                var lyricsRoot = Path.Combine(importRoot, "Lyrics");
+                if (Directory.Exists(lyricsRoot))
+                {
+                    var match = Directory.GetFiles(lyricsRoot, $"{trackName}.lrc", SearchOption.AllDirectories).FirstOrDefault();
+                    if (!string.IsNullOrEmpty(match))
+                    {
+                        return match;
+                    }
+                }
+            }
+
+            return null;
         }
   }
 }

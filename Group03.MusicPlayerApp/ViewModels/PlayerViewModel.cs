@@ -34,6 +34,7 @@ namespace Group03.MusicPlayerApp.ViewModels
         private bool _isMuted = false;
         private bool _isPositionChanging; // Ngăn loop khi kéo slider
 
+        public VisualizerViewModel Visualizer { get; }
 
         /// <summary>
         /// Bài hát đang phát phát hiện tại.
@@ -266,11 +267,14 @@ namespace Group03.MusicPlayerApp.ViewModels
         public PlayerViewModel(
             IAudioPlayerService audioService,
             IPlaybackLogicService playbackLogicService,
-            IAnalyticsService analyticsService)
+            IAnalyticsService analyticsService, 
+            VisualizerViewModel visualizerViewModel)
         {
             _audioPlayerService = audioService ?? throw new ArgumentNullException(nameof(audioService));
             _playbackLogicService = playbackLogicService ?? throw new ArgumentNullException(nameof(playbackLogicService));
             _analyticsService = analyticsService ?? throw new ArgumentNullException(nameof(analyticsService));
+
+            Visualizer = visualizerViewModel ?? throw new ArgumentNullException(nameof(visualizerViewModel));
 
             // Subscribe to audio service events
             _audioPlayerService.PositionChanged += OnPositionChanged;

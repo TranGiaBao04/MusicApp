@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using System;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Group03.MusicPlayerApp.Models
@@ -11,9 +12,9 @@ namespace Group03.MusicPlayerApp.Models
         private bool _isActive;
 
         /// <summary>
-        /// Thời điểm dòng này xuất hiện (giây)
+        /// Thời điểm dòng này xuất hiện (TimeSpan)
         /// </summary>
-        public double TimeInSeconds { get; set; }
+        public TimeSpan Time { get; set; }
 
         /// <summary>
         /// Nội dung lời bài hát
