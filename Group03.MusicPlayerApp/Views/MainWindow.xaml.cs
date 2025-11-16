@@ -27,6 +27,9 @@ namespace Group03.MusicPlayerApp.Views
         private NowPlayingView? _nowPlayingView;
         private bool _isNowPlayingVisible = false;
 
+        // ✅ Public property for XAML binding
+        public PlayerViewModel PlayerViewModel => _playerViewModel;
+
     public MainWindow(LibraryView libraryView,
     PlayerView playerView,
     RecentlyPlayedViewModel recentlyPlayedViewModel,
@@ -53,6 +56,9 @@ namespace Group03.MusicPlayerApp.Views
             _playlistViewModel = playlistViewModel;
             _favoriteViewModel = favoriteViewModel;
             _settingsViewModel = settingsViewModel;
+
+            // ✅ Set DataContext để binding hoạt động
+            this.DataContext = this;
 
             LibraryScrollViewer.Content = libraryView;
             PlayerViewBorder.Child = playerView;
